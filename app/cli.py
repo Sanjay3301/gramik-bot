@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 import sys
@@ -21,6 +22,7 @@ from gramik.db import get_user
 from scripts.seed_demo import ensure_demo_db, reset_demo_db
 
 DEFAULT_SIM_START = datetime(2026, 6, 1, 8, 0, 0, tzinfo=timezone.utc)
+RATE_CARD_BAG_KG = 25
 
 
 @dataclass
@@ -46,18 +48,48 @@ def advance_clock(
     return new_now, expired_ids, reminders
 
 
+def _format_age(updated_at_iso: str, sim_now: datetime) -> str:
+    """Format elapsed time since updated_at using seconds, minutes, or hours."""
+    secs = max(0, int((sim_now - datetime.fromisoformat(updated_at_iso)).total_seconds()))
+    if secs < 60:
+        return f"{secs}s"
+    mins = secs // 60
+    if mins < 60:
+        return f"{mins}m"
+    hours, rem_mins = divmod(mins, 60)
+    return f"{hours}h" if rem_mins == 0 else f"{hours}h {rem_mins}m"
+
+
+def _load_listing_change_maps(conn: sqlite3.Connection) -> tuple[dict[int, int], set[int]]:
+    """Return sold bag totals by listing_id and listing_ids modified by vendor updates."""
+    sold_rows = conn.execute(
+        "SELECT listing_id, COALESCE(SUM(bags), 0) AS sold_bags FROM deal_items GROUP BY listing_id"
+    ).fetchall()
+    sold_map = {int(r["listing_id"]): int(r["sold_bags"]) for r in sold_rows if int(r["sold_bags"]) > 0}
+    updated_lids: set[int] = set()
+    for ev in conn.execute("SELECT details_json FROM events WHERE type = 'listing_updated'").fetchall():
+        try:
+            lid = json.loads(str(ev["details_json"])).get("listing_id")
+            if lid is not None:
+                updated_lids.add(int(lid))
+        except (ValueError, TypeError):
+            continue
+    return sold_map, updated_lids
+
+
 def fetch_board_rows(
     conn: sqlite3.Connection,
     sim_now: datetime,
     cfg: AppConfig,
     cluster_filter: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Query active rate board rows with age in hours and flag indicator."""
+    """Query active rate board rows with live age, update status, and flag indicator."""
     expire_old_listings(conn, now=sim_now)
     release_expired_reservations(conn, now=sim_now)
+    sold_map, updated_lids = _load_listing_change_maps(conn)
     query = """
         SELECT l.listing_id, l.product, l.cluster, l.district, u.name AS vendor_name,
-               l.price_per_bag, l.stock_bags, l.updated_at, l.flagged
+               l.price_per_bag, l.stock_bags, l.created_at, l.updated_at, l.flagged
         FROM listings l
         JOIN users u ON u.user_id = l.vendor_id
         WHERE l.status = 'active'
@@ -71,23 +103,41 @@ def fetch_board_rows(
     rows = conn.execute(query, params).fetchall()
     board: list[dict[str, Any]] = []
     for r in rows:
-        age_hours = max(0, int((sim_now - datetime.fromisoformat(str(r["updated_at"]))).total_seconds() // 3600))
+        lid = int(r["listing_id"])
         prod_key = str(r["product"])
-        pack_kg = cfg.products[prod_key].pack_kg if prod_key in cfg.products else 50
+        pack_kg = cfg.products[prod_key].pack_kg if prod_key in cfg.products else RATE_CARD_BAG_KG
         price_val = int(r["price_per_bag"])
         stock_val = int(r["stock_bags"])
-        approx_kg = round(price_val / pack_kg, 1)
+        price_per_kg = round(price_val / pack_kg, 2)
+        total_kg = stock_val * pack_kg
+        bag_25kg_price = int(round(price_per_kg * RATE_CARD_BAG_KG))
+        bags_25kg = total_kg // RATE_CARD_BAG_KG
+        sold_bags = sold_map.get(lid, 0)
+        vendor_updated = lid in updated_lids
+        if vendor_updated and sold_bags > 0:
+            stock_status = f"Updated (Rate/Stock, -{sold_bags}b sold)"
+        elif sold_bags > 0:
+            stock_status = f"Updated (-{sold_bags} bag / -{sold_bags * pack_kg}kg)"
+        elif vendor_updated or str(r["updated_at"]) != str(r["created_at"]):
+            stock_status = "Updated (Rate/Stock)"
+        else:
+            stock_status = "Not updated"
         board.append(
             {
                 "product": cfg.products[prod_key].display if prod_key in cfg.products else prod_key,
                 "cluster": str(r["cluster"]),
                 "vendor": f"{r['vendor_name']} ({r['district']})",
+                "price_per_kg": price_per_kg,
+                "bag_25kg_price": bag_25kg_price,
+                "bags_25kg": bags_25kg,
+                "total_kg": total_kg,
                 "price": price_val,
                 "pack": f"{pack_kg}kg",
-                "approx_per_kg": f"~₹{approx_kg}/kg",
+                "approx_per_kg": f"~₹{round(price_per_kg, 1)}/kg",
                 "stock": stock_val,
                 "stock_value": price_val * stock_val,
-                "age": f"{age_hours}h",
+                "age": _format_age(str(r["updated_at"]), sim_now),
+                "stock_status": stock_status,
                 "flag": "⚠️ OUTLIER" if int(r["flagged"]) else "",
             }
         )
@@ -95,13 +145,14 @@ def fetch_board_rows(
 
 
 def _format_board_text(rows: list[dict[str, Any]]) -> str:
-    """Render rate board rows as an aligned plain-text table."""
+    """Render rate board rows with primary ₹/kg rate, stock update status, and 25kg bag option."""
     if not rows:
         return "Rate board is empty."
-    lines = ["Product | Cluster | Vendor | Price/Bag | Pack | Approx/kg | Stock | Total Value | Age | Flag"]
+    lines = ["Product | Cluster | Vendor | ₹/kg (Primary) | 25kg Bag | Stock (kg) | 25kg Bags | Total Value | Age | Status | Flag"]
     for r in rows:
         lines.append(
-            f"{r['product']} | {r['cluster']} | {r['vendor']} | ₹{r['price']} | {r['pack']} | {r['approx_per_kg']} | {r['stock']} | ₹{r['stock_value']} | {r['age']} | {r['flag']}"
+            f"{r['product']} | {r['cluster']} | {r['vendor']} | ₹{r['price_per_kg']}/kg | ₹{r['bag_25kg_price']} | "
+            f"{r['total_kg']}kg | {r['bags_25kg']} | ₹{r['stock_value']} | {r['age']} | {r['stock_status']} | {r['flag']}"
         )
     return "\n".join(lines)
 

@@ -45,31 +45,31 @@ def _seed_listing(conn: sqlite3.Connection, vid: str, prod: str, price: int, sto
 
 
 def test_happy_listing_flow() -> None:
-    """Listing -> read-back -> haan -> live on board."""
+    """Listing -> read-back -> haan -> live on board (1 bag = 25kg)."""
     conn = _setup_db()
-    r1 = handle_message(conn, "va", "DAP 1350 me 200 bag hai, Barabanki", "m1", CFG, now=T0)
+    r1 = handle_message(conn, "va", "DAP 675 me 200 bag hai, Barabanki", "m1", CFG, now=T0)
     assert len(r1) == 1
-    assert "1350" in r1[0][1] and "200" in r1[0][1] and "Sahi hai" in r1[0][1]
+    assert "675" in r1[0][1] and "200" in r1[0][1] and "Sahi hai" in r1[0][1]
 
     r2 = handle_message(conn, "va", "haan", "m2", CFG, now=T0 + timedelta(minutes=1))
     assert "live" in r2[0][1].lower()
     board = active_listings(conn, "lucknow", "dap", now=T0 + timedelta(minutes=2))
-    assert len(board) == 1 and board[0]["price_per_bag"] == 1350 and board[0]["stock_bags"] == 200
+    assert len(board) == 1 and board[0]["price_per_bag"] == 675 and board[0]["stock_bags"] == 200
 
 
 def test_listing_nahi_correction_flow() -> None:
-    """E7.4: Listing -> nahi -> 'price 1340' -> new read-back -> haan -> live at 1340."""
+    """E7.4: Listing -> nahi -> 'price 670' -> new read-back -> haan -> live at 670."""
     conn = _setup_db()
-    handle_message(conn, "va", "DAP 1350 me 200 bag hai, Barabanki", "m1", CFG, now=T0)
+    handle_message(conn, "va", "DAP 675 me 200 bag hai, Barabanki", "m1", CFG, now=T0)
     r_no = handle_message(conn, "va", "nahi", "m2", CFG, now=T0 + timedelta(minutes=1))
     assert "price / qty / product / location" in r_no[0][1]
 
-    r_fix = handle_message(conn, "va", "price 1340", "m3", CFG, now=T0 + timedelta(minutes=2))
-    assert "1340" in r_fix[0][1] and "Sahi hai" in r_fix[0][1]
+    r_fix = handle_message(conn, "va", "price 670", "m3", CFG, now=T0 + timedelta(minutes=2))
+    assert "670" in r_fix[0][1] and "Sahi hai" in r_fix[0][1]
 
     r_ok = handle_message(conn, "va", "haan", "m4", CFG, now=T0 + timedelta(minutes=3))
-    assert "1340" in r_ok[0][1]
-    assert active_listings(conn, "lucknow", "dap", now=T0 + timedelta(minutes=4))[0]["price_per_bag"] == 1340
+    assert "670" in r_ok[0][1]
+    assert active_listings(conn, "lucknow", "dap", now=T0 + timedelta(minutes=4))[0]["price_per_bag"] == 670
 
 
 def test_outlier_listing_rejected_then_corrected_and_accepted() -> None:
@@ -135,7 +135,7 @@ def test_missing_field_cancels_after_second_non_numeric() -> None:
 def test_two_product_listing_combined_readback_and_one_confirm() -> None:
     """Two-product listing confirms both items with a single haan."""
     conn = _setup_db()
-    r1 = handle_message(conn, "vb", "DAP 1350 me 200 bag aur urea 265 me 150 bag hai, Lucknow", "m1", CFG, now=T0)
+    r1 = handle_message(conn, "vb", "DAP 675 me 200 bag aur urea 147 me 150 bag hai, Lucknow", "m1", CFG, now=T0)
     assert "DAP" in r1[0][1] and "Urea" in r1[0][1]
     r2 = handle_message(conn, "vb", "haan", "m2", CFG, now=T0 + timedelta(minutes=1))
     assert "live" in r2[0][1].lower()
@@ -146,7 +146,7 @@ def test_two_product_listing_combined_readback_and_one_confirm() -> None:
 def test_two_product_with_one_unknown_product_proceeds_with_known() -> None:
     """E7.7: Known product proceeds to read-back while noting unsupported product."""
     conn = _setup_db()
-    r1 = handle_message(conn, "vb", "DAP 1350 me 200 bag hai aur bhusa 300 me 50 bag, Lucknow", "m1", CFG, now=T0)
+    r1 = handle_message(conn, "vb", "DAP 675 me 200 bag hai aur bhusa 300 me 50 bag, Lucknow", "m1", CFG, now=T0)
     assert "DAP" in r1[0][1]
     assert "supported" in r1[0][1].lower()
     handle_message(conn, "vb", "haan", "m2", CFG, now=T0 + timedelta(minutes=1))
@@ -466,77 +466,86 @@ def test_remove_all_flow() -> None:
 
 
 def test_listing_with_per_kg_price_readback() -> None:
-    """Per-kg listing converts to per-bag in read-back and saves per-bag price."""
+    """Per-kg listing converts to 25kg bag price in read-back and saves per-bag price."""
     conn = _setup_db()
     r1 = handle_message(conn, "va", "DAP 27/kg 200 bag hai Barabanki", "m1", CFG, now=T0)
-    assert "1350" in r1[0][1]
+    assert "675" in r1[0][1]
     handle_message(conn, "va", "haan", "m2", CFG, now=T0 + timedelta(minutes=1))
-    assert active_listings(conn, "lucknow", "dap", now=T0 + timedelta(minutes=2))[0]["price_per_bag"] == 1350
+    assert active_listings(conn, "lucknow", "dap", now=T0 + timedelta(minutes=2))[0]["price_per_bag"] == 675
 
 
 def test_price_suggestion_rules_and_privacy() -> None:
     """E9.1-E9.4: <3 peers -> None; own listing excluded; within 5% -> None; >5% leaks no vendor names; >20% outlier preserved."""
     conn = _setup_db()
-    _seed_listing(conn, "va", "dap", 1350, 100, "barabanki")
-    _seed_listing(conn, "vb", "dap", 1330, 100, "lucknow")
+    _seed_listing(conn, "va", "dap", 675, 100, "barabanki")
+    _seed_listing(conn, "vb", "dap", 665, 100, "lucknow")
 
     # E9.1: Only 2 peers -> no suggestion.
-    assert suggest_price_hint(conn, "dap", 1500, "lucknow", "vd", "hinglish", CFG, now=T0) is None
+    assert suggest_price_hint(conn, "dap", 750, "lucknow", "vd", "hinglish", CFG, now=T0) is None
 
-    # Add 3rd peer (vc @ 1340 -> median 1340).
-    _seed_listing(conn, "vc", "dap", 1340, 100, "sitapur")
+    # Add 3rd peer (vc @ 670 -> median 670).
+    _seed_listing(conn, "vc", "dap", 670, 100, "sitapur")
 
     # E9.2: va updating their own listing only sees vb & vc (2 peers) -> None.
-    assert suggest_price_hint(conn, "dap", 1500, "lucknow", "va", "hinglish", CFG, now=T0) is None
+    assert suggest_price_hint(conn, "dap", 750, "lucknow", "va", "hinglish", CFG, now=T0) is None
 
-    # Within 5% of 1340 (e.g. 1360 is 1.5% away) -> None.
-    assert suggest_price_hint(conn, "dap", 1360, "lucknow", "vd", "hinglish", CFG, now=T0) is None
+    # Within 5% of 670 (e.g. 680 is 1.5% away) -> None.
+    assert suggest_price_hint(conn, "dap", 680, "lucknow", "vd", "hinglish", CFG, now=T0) is None
 
-    # >5% and <=20% (1450 is +8.2%) -> suggests ~1340 without vendor names or exact peer prices.
-    hint = suggest_price_hint(conn, "dap", 1450, "lucknow", "vd", "hinglish", CFG, now=T0)
+    # >5% and <=20% (725 is +8.2%) -> suggests ~670 without vendor names or exact peer prices.
+    hint = suggest_price_hint(conn, "dap", 725, "lucknow", "vd", "hinglish", CFG, now=T0)
     assert hint is not None
-    assert "1340" in hint
-    for forbidden in ("Vendor A", "Vendor B", "Vendor C", "1350", "1330"):
+    assert "670" in hint
+    for forbidden in ("Vendor A", "Vendor B", "Vendor C", "675", "665"):
         assert forbidden not in hint
 
-    # E9.4: >20% outlier (1700) does not produce a suggestion nor override outlier warning in chat.
-    assert suggest_price_hint(conn, "dap", 1700, "lucknow", "vd", "hinglish", CFG, now=T0) is None
-    r_out = handle_message(conn, "vd", "DAP 1700 me 50 bag hai Lucknow", "m_out", CFG, now=T0 + timedelta(minutes=1))
+    # E9.4: >20% outlier (850) does not produce a suggestion nor override outlier warning in chat.
+    assert suggest_price_hint(conn, "dap", 850, "lucknow", "vd", "hinglish", CFG, now=T0) is None
+    r_out = handle_message(conn, "vd", "DAP 850 me 50 bag hai Lucknow", "m_out", CFG, now=T0 + timedelta(minutes=1))
     assert "confirm" in r_out[0][1].lower() or "pakka" in r_out[0][1].lower()
 
-    # Non-outlier >5% (1450) adds hint to read-back without altering the vendor's posted price.
+    # Non-outlier >5% (725) adds hint to read-back without altering the vendor's posted price.
     handle_message(conn, "vd", "no", "m_cancel", CFG, now=T0 + timedelta(minutes=2))
-    handle_message(conn, "vd", "1450", "m_fix", CFG, now=T0 + timedelta(minutes=3))
+    handle_message(conn, "vd", "725", "m_fix", CFG, now=T0 + timedelta(minutes=3))
     r_rb = handle_message(conn, "vd", "yes", "m_ok", CFG, now=T0 + timedelta(minutes=4))
-    assert "1450" in r_rb[0][1]
-    assert active_listings(conn, "lucknow", "dap", now=T0 + timedelta(minutes=5))[-1]["price_per_bag"] == 1450
+    assert "725" in r_rb[0][1]
+    assert active_listings(conn, "lucknow", "dap", now=T0 + timedelta(minutes=5))[-1]["price_per_bag"] == 725
 
 
 def test_price_check_missing_product_followup_and_hinglish_variants() -> None:
     """'1 bag kitne ka hai' -> 'DAP ka', 'mujhe 1 bag of DAP ka price batao', and '50bag hi chiye' -> 'DAP' stay Hinglish."""
     conn = _setup_db()
-    _seed_listing(conn, "va", "dap", 1350, 200, "barabanki")
+    _seed_listing(conn, "va", "dap", 675, 200, "barabanki")
 
     r1 = handle_message(conn, "b1", "1 bag kitne ka hai", "pc1", CFG, now=T0)
     assert "Kaun sa product" in r1[0][1]
     r2 = handle_message(conn, "b1", "DAP ka", "pc2", CFG, now=T0 + timedelta(minutes=1))
-    assert "1350" in r2[0][1]
+    assert "675" in r2[0][1]
 
     r3 = handle_message(conn, "b1", "mujhe 1 bag of DAP ka price batao", "pc3", CFG, now=T0 + timedelta(minutes=2))
-    assert "1350" in r3[0][1]
+    assert "675" in r3[0][1]
 
     r4 = handle_message(conn, "b1", "50bag hi chiye", "hb1", CFG, now=T0 + timedelta(minutes=3))
     assert "Kaun sa product" in r4[0][1]
     r5 = handle_message(conn, "b1", "DAP", "hb2", CFG, now=T0 + timedelta(minutes=4))
     assert "ke best options" in r5[0][1]
 
-    # Unit price breakdowns: kg, quintal, ton, and N bags.
+    # Unit price breakdowns: kg, quintal, ton, and kg-based buying (400kg=16 bags, 25kg=1 bag).
     r_kg = handle_message(conn, "b1", "1 kg DAP kitne ka hai", "ukg", CFG, now=T0 + timedelta(minutes=5))
     assert "₹27.0/kg" in r_kg[0][1]
     r_qtl = handle_message(conn, "b1", "1 quintal DAP kitne ka hai", "uqtl", CFG, now=T0 + timedelta(minutes=6))
     assert "2700" in r_qtl[0][1]
     r_ton = handle_message(conn, "b1", "1 ton DAP kitne ka hai", "uton", CFG, now=T0 + timedelta(minutes=7))
     assert "27000" in r_ton[0][1]
+
+    # Buyer asking for 400 kg -> 16 bags; 25 kg -> 1 bag.
+    r_400 = handle_message(conn, "b1", "400 kg DAP chahiye Lucknow", "k400", CFG, now=T0 + timedelta(minutes=8))
+    assert "16 bag (400kg)" in r_400[0][1]
+    handle_message(conn, "b1", "1", "k400_pick", CFG, now=T0 + timedelta(minutes=9))
+    assert active_listings(conn, "lucknow", "dap", now=T0 + timedelta(minutes=9))[0]["stock_bags"] == 184
+
+    r_25 = handle_message(conn, "b1", "25 kg DAP chahiye Lucknow", "k25", CFG, now=T0 + timedelta(minutes=10))
+    assert "1 bag (25kg)" in r_25[0][1]
 
 
 

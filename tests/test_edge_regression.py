@@ -19,10 +19,10 @@ def test_eval_self_test_five_row_fixture(tmp_path: Path) -> None:
         "\n".join(
             [
                 "id,message,language,true_intent,true_product_1,true_price_1,true_qty_1,true_location_1,true_product_2,true_price_2,true_qty_2,true_location_2,notes",
-                'S1,"DAP 1350 me 200 bag hai, Barabanki",hinglish,listing,dap,1350,200,barabanki,,,,,ok',
+                'S1,"DAP 675 me 200 bag hai, Barabanki",hinglish,listing,dap,675,200,barabanki,,,,,ok',
                 'S2,"urea 250 bag chahiye Lucknow",hinglish,buy,urea,,250,lucknow,,,,,no price',
                 'S3,"haan",hinglish,yes,,,,,,,,,no item fields',
-                'S4,"DAP 1350 me 100 bag aur urea 270 me 50 bag, Kanpur",hinglish,listing,dap,1350,100,kanpur,urea,270,50,kanpur,two prods',
+                'S4,"DAP 675 me 100 bag aur urea 150 me 50 bag, Kanpur",hinglish,listing,dap,675,100,kanpur,urea,150,50,kanpur,two prods',
                 'S5,"nahi",hinglish,no,,,,,,,,,no',
             ]
         ),
@@ -88,7 +88,7 @@ def test_order_independent_two_product_scoring(tmp_path: Path) -> None:
     csv_path = tmp_path / "order.csv"
     csv_path.write_text(
         "id,message,language,true_intent,true_product_1,true_price_1,true_qty_1,true_location_1,true_product_2,true_price_2,true_qty_2,true_location_2,notes\n"
-        'O1,"DAP 1350 me 200 bag aur urea 265 me 150 bag, Lucknow",hinglish,listing,urea,265,150,lucknow,dap,1350,200,lucknow,reversed order\n',
+        'O1,"DAP 675 me 200 bag aur urea 147 me 150 bag, Lucknow",hinglish,listing,urea,147,150,lucknow,dap,675,200,lucknow,reversed order\n',
         encoding="utf-8",
     )
     rows = load_eval_rows(csv_path)
@@ -132,14 +132,14 @@ def test_phase8_demo_smoke_script_and_cli_flows(tmp_path: Path) -> None:
     assert "Unknown command" in out_unk[0]
 
     # New listing (E8.6 board updates) + update price.
-    process_cli_line("DAP ab 1340 kar do", conn, state, CFG)
+    process_cli_line("DAP ab 670 kar do", conn, state, CFG)
     process_cli_line("haan", conn, state, CFG)
     board_dap = [r for r in fetch_board_rows(conn, state.sim_now, CFG, "lucknow") if r["product"] == "DAP"]
-    assert {r["price"] for r in board_dap} == {1330, 1340}
+    assert {r["price"] for r in board_dap} == {665, 670}
 
-    # Switch to buyer_lko (E8.1) and execute split order for 250 DAP.
+    # Switch to buyer_lko (E8.1) and execute split order for 450 DAP (160 + 290).
     process_cli_line("/as buyer_lko", conn, state, CFG)
-    _, out_split = process_cli_line("DAP 250 bag chahiye Lucknow", conn, state, CFG)
+    _, out_split = process_cli_line("DAP 450 bag chahiye Lucknow", conn, state, CFG)
     assert "Split plan" in out_split[0]
     process_cli_line("split theek hai", conn, state, CFG)
 
@@ -153,7 +153,7 @@ def test_phase8_demo_smoke_script_and_cli_flows(tmp_path: Path) -> None:
 
     # Devanagari CLI input works cleanly (E8.8).
     _, out_dev = process_cli_line("यूरिया रेट क्या है लखनऊ", conn, state, CFG)
-    assert "यूरिया" in out_dev[0] or "265" in out_dev[0]
+    assert "यूरिया" in out_dev[0] or "150" in out_dev[0]
 
     # +48h triggers reminders; +73h expires remaining listings (E8.4).
     _, out_48 = process_cli_line("/time +48h", conn, state, CFG)
@@ -296,8 +296,55 @@ def test_auto_create_missing_db_and_utf8_devanagari(tmp_path: Path) -> None:
     assert not nested_db.exists()
     conn = ensure_demo_db(db_path=nested_db, cfg=CFG)
     assert nested_db.exists()
-    assert len(fetch_board_rows(conn, DEFAULT_SIM_START, CFG)) == 20
+    board = fetch_board_rows(conn, DEFAULT_SIM_START, CFG)
+    assert len(board) == 20
+    dap_bbk = next(r for r in board if r["product"] == "DAP" and "Ramesh Traders" in r["vendor"])
+    assert dap_bbk["price_per_kg"] == 27.0
+    assert dap_bbk["bag_25kg_price"] == 675
+    assert dap_bbk["total_kg"] == 10000
+    assert dap_bbk["bags_25kg"] == 400
+    assert dap_bbk["stock_value"] == 270000
 
     replies = handle_message(conn, "buyer_bbk", "यूरिया 50 बैग चाहिए बाराबंकी", "dev_1", CFG, now=DEFAULT_SIM_START)
     assert "Urea" in replies[0][1] and "बैग" in replies[0][1]
+    conn.close()
+
+
+def test_board_rows_age_and_update_status_tracking(tmp_path: Path) -> None:
+    """Rate board rows show granular live Age (seconds/minutes/hours) and stock Update Status."""
+    from datetime import timedelta
+    from app.cli import DEFAULT_SIM_START, fetch_board_rows
+    from gramik.chat import handle_message
+    from scripts.seed_demo import ensure_demo_db
+
+    conn = ensure_demo_db(db_path=tmp_path / "status_board.db", cfg=CFG)
+    t_later = DEFAULT_SIM_START + timedelta(seconds=45)
+    initial_rows = fetch_board_rows(conn, t_later, CFG, cluster_filter="lucknow")
+    assert all(r["age"] == "45s" for r in initial_rows)
+    assert all(r["stock_status"] == "Not updated" for r in initial_rows)
+
+    # Buyer purchases 400 kg (16 bags) from Surya Agro -> stock drops to 144 bags and status updates.
+    t_buy = DEFAULT_SIM_START + timedelta(minutes=2)
+    handle_message(conn, "buyer_lko", "400 kg DAP chiye Lucknow", "b1", CFG, now=t_buy)
+    handle_message(conn, "buyer_lko", "1", "b2", CFG, now=t_buy)
+
+    # Vendor updates Ramesh Traders DAP price -> status shows Rate/Stock updated.
+    t_upd = DEFAULT_SIM_START + timedelta(minutes=3)
+    handle_message(conn, "vendor_a", "DAP ab 680 kar do", "v1", CFG, now=t_upd)
+    handle_message(conn, "vendor_a", "haan", "v2", CFG, now=t_upd)
+
+    t_check = DEFAULT_SIM_START + timedelta(minutes=5)
+    rows = fetch_board_rows(conn, t_check, CFG, cluster_filter="lucknow")
+    surya = next(r for r in rows if "Surya Agro" in r["vendor"] and r["product"] == "DAP")
+    ramesh = next(r for r in rows if "Ramesh Traders" in r["vendor"] and r["product"] == "DAP")
+    untouched = next(r for r in rows if "Awadh Krishi" in r["vendor"] and r["product"] == "Urea")
+
+    assert surya["bags_25kg"] == 144
+    assert surya["age"] == "3m"
+    assert surya["stock_status"] == "Updated (-16 bag / -400kg)"
+    assert ramesh["bag_25kg_price"] == 680
+    assert ramesh["age"] == "2m"
+    assert ramesh["stock_status"] == "Updated (Rate/Stock)"
+    assert untouched["age"] == "5m"
+    assert untouched["stock_status"] == "Not updated"
     conn.close()

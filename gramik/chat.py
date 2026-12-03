@@ -307,25 +307,28 @@ def _serialize_outcome(outcome: MatchOutcome, req: MatchRequest) -> dict[str, An
 
 
 def _render_buy_outcome(outcome: MatchOutcome, req: MatchRequest, lang: Language, cfg: AppConfig) -> tuple[str, str]:
-    """Format buyer match response (<=3 lines) and return (next_state, reply_text)."""
+    """Format buyer match response (<=3 lines) showing both bags and kg (1 bag = 25kg)."""
     prod = product_display(req.product, cfg)
+    pack_kg = cfg.products[req.product].pack_kg if req.product in cfg.products else 25
+    bag_word = "बैग" if lang == "hi" else "bag"
+    qty_label = f"{req.qty_bags} {bag_word} ({req.qty_bags * pack_kg}kg)"
     if outcome.kind == "top_matches":
         opts_line = format_options_line(outcome.options, cfg)
-        body = render("top_matches", lang, cfg, product=prod, qty=req.qty_bags, options=opts_line)
+        body = render("top_matches", lang, cfg, product=prod, qty=qty_label, options=opts_line)
         return "awaiting_buy_pick", f"{body}\n{render('pick_prompt', lang, cfg)}"
     if outcome.kind == "split_plan" and outcome.split:
         legs_line = format_split_legs(outcome.split.legs, cfg)
-        body = render("split_plan", lang, cfg, qty=req.qty_bags, total=outcome.split.total_amount, blended=outcome.split.blended_price, legs=legs_line)
+        body = render("split_plan", lang, cfg, qty=qty_label, total=outcome.split.total_amount, blended=outcome.split.blended_price, legs=legs_line)
         return "awaiting_buy_pick", f"{body}\n{render('pick_prompt', lang, cfg)}"
     if outcome.kind == "partial_cover" and outcome.partial:
         p = outcome.partial
-        hint = f"{location_display(p.nearest_best.district, cfg)} ₹{p.nearest_best.price_per_bag}" if p.nearest_best else "-"
+        hint = f"{location_display(p.nearest_best.district, cfg)} ₹{round(p.nearest_best.price_per_bag / pack_kg, 2):g}/kg (₹{p.nearest_best.price_per_bag}/bag)" if p.nearest_best else "-"
         nc = cluster_display(p.nearest_cluster, cfg) if p.nearest_cluster else "-"
-        body = render("partial_cover", lang, cfg, cluster=cluster_display(p.cluster, cfg), available=p.available_bags, shortfall=p.shortfall_bags, nearest_cluster=nc, nearest_hint=hint)
+        body = render("partial_cover", lang, cfg, cluster=cluster_display(p.cluster, cfg), available=f"{p.available_bags} ({p.available_bags * pack_kg}kg)", shortfall=f"{p.shortfall_bags} ({p.shortfall_bags * pack_kg}kg)", nearest_cluster=nc, nearest_hint=hint)
         return "awaiting_buy_pick", f"{body}\n{render('pick_prompt', lang, cfg)}"
     if outcome.kind == "nearest_cluster" and outcome.options and outcome.nearest_cluster:
         best = outcome.options[0]
-        best_str = f"{location_display(best.district, cfg)} ₹{best.price_per_bag} ({best.available_bags} bag)"
+        best_str = f"{location_display(best.district, cfg)} ₹{round(best.price_per_bag / pack_kg, 2):g}/kg (₹{best.price_per_bag}/25kg bag, {best.available_bags} bag)"
         body = render("no_match_nearest_cluster", lang, cfg, cluster=cluster_display(outcome.cluster or "", cfg), product=prod, nearest_cluster=cluster_display(outcome.nearest_cluster, cfg), best_option=best_str)
         return "awaiting_buy_pick", f"{body}\n{render('pick_prompt', lang, cfg)}"
     msg = NO_STOCK_MSGS[lang].format(cluster=cluster_display(outcome.cluster or "", cfg), product=prod)
@@ -374,8 +377,10 @@ def _execute_buy_pick(
         lrow = conn.execute("SELECT district, stock_bags FROM listings WHERE listing_id = ?", (int(it["listing_id"]),)).fetchone()
         vname = str(vrow["name"]) if vrow else vid
         vdist = location_display(str(lrow["district"]), cfg) if lrow else ""
-        vendor_parts.append(f"{vname} ({vdist}, {it['bags']}b)")
+        pack_kg = cfg.products[str(deal["product"])].pack_kg if str(deal["product"]) in cfg.products else 25
+        vendor_parts.append(f"{vname} ({vdist}, {it['bags']} bag / {int(it['bags']) * pack_kg}kg)")
         vlang: Language = str(vrow["lang"]) if vrow else "hinglish"  # type: ignore[assignment]
+        rem_bags = int(lrow["stock_bags"]) if lrow else 0
         vmsg = render(
             "deal_notice_vendor",
             vlang,
@@ -383,20 +388,21 @@ def _execute_buy_pick(
             buyer_name=buyer_name,
             buyer_location=buyer_loc,
             product=product_display(str(deal["product"]), cfg),
-            qty=int(it["bags"]),
+            qty=f"{int(it['bags'])} ({int(it['bags']) * pack_kg}kg)",
             price=int(it["price_per_bag"]),
-            remaining=int(lrow["stock_bags"]) if lrow else 0,
+            remaining=f"{rem_bags} bag ({rem_bags * pack_kg}kg)",
         )
         _queue_notice(conn, vid, vmsg, now_iso)
         replies.append((vid, vmsg))
 
     conn.commit()
+    pack_kg = cfg.products[str(deal["product"])].pack_kg if str(deal["product"]) in cfg.products else 25
     buyer_msg = render(
         "deal_confirmed_buyer",
         lang,
         cfg,
         product=product_display(str(deal["product"]), cfg),
-        qty=int(deal["total_bags"]),
+        qty=f"{int(deal['total_bags'])} ({int(deal['total_bags']) * pack_kg}kg)",
         total=int(deal["total_amount"]),
         vendor_details=", ".join(vendor_parts),
     )
@@ -460,8 +466,10 @@ def _handle_awaiting_buy_pick(
         req = MatchRequest(**pending["req"])
         kind = pending["kind"]
         if kind in ("top_matches", "nearest_cluster"):
+            pack_kg = cfg.products[req.product].pack_kg if req.product in cfg.products else 25
+            bag_word = "बैग" if lang == "hi" else "bag"
             opts_str = " | ".join(f"({i+1}) {location_display(o['district'], cfg)} ₹{o['price_per_bag']} ({o['available_bags']} bag)" for i, o in enumerate(pending["options"]))
-            msg = render("top_matches", lang, cfg, product=product_display(req.product, cfg), qty=req.qty_bags, options=opts_str)
+            msg = render("top_matches", lang, cfg, product=product_display(req.product, cfg), qty=f"{req.qty_bags} {bag_word} ({req.qty_bags * pack_kg}kg)", options=opts_str)
         else:
             legs_str = " + ".join(f"{location_display(l['district'], cfg)} {l['bags']} bag @₹{l['price_per_bag']}" for l in pending["legs"])
             msg = f"{legs_str}"

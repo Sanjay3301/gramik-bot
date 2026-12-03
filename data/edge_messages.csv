@@ -1,35 +1,35 @@
 id,message,language,true_intent,true_product_1,true_price_1,true_qty_1,true_location_1,true_product_2,true_price_2,true_qty_2,true_location_2,notes
-E001,"₹१३५० me 200 bag DAP hai, बाराबंकी",hinglish,listing,dap,1350,200,barabanki,,,,,mixed devanagari digits and place
-E002,"DAP 13.5 sau me dedh sau bag hai Lucknow",hinglish,listing,dap,1350,150,lucknow,,,,,sau-decimal + dedh sau
-E003,"urea 270 me dhai sau bag hai Sitapur",hinglish,listing,urea,270,250,sitapur,,,,,dhai sau
-E004,"DAP 1.2k me sawa sau bag hai Kanpur",hinglish,listing,dap,1200,125,kanpur,,,,,k-suffix + sawa sau
-E005,"DAP 1350 me 200-250 bag hai Barabanki",hinglish,listing,dap,1350,200,barabanki,,,,,range lower bound
+E001,"₹६७५ me 200 bag DAP hai, बाराबंकी",hinglish,listing,dap,675,200,barabanki,,,,,mixed devanagari digits and place
+E002,"DAP 6.75 sau me dedh sau bag hai Lucknow",hinglish,listing,dap,675,150,lucknow,,,,,sau-decimal + dedh sau
+E003,"urea 150 me dhai sau bag hai Sitapur",hinglish,listing,urea,150,250,sitapur,,,,,dhai sau
+E004,"DAP 0.6k me sawa sau bag hai Kanpur",hinglish,listing,dap,600,125,kanpur,,,,,k-suffix + sawa sau
+E005,"DAP 675 me 200-250 bag hai Barabanki",hinglish,listing,dap,675,200,barabanki,,,,,range lower bound
 E006,"lagbhag 100 bag urea chahiye Lucknow",hinglish,buy,urea,,100,lucknow,,,,,approximate word
-E007,"DAAAP 🔥 1350!!! 200 BAG HAI ✅ BARABANKI",hinglish,listing,dap,1350,200,barabanki,,,,,shouting + emoji
-E008,"DAP 1350x200 Barabanki",hinglish,listing,dap,1350,200,barabanki,,,,,times shorthand
-E009,"DAP 200 1350 Lucknow",hinglish,listing,dap,1350,200,lucknow,,,,,unmarked reverse order
+E007,"DAAAP 🔥 675!!! 200 BAG HAI ✅ BARABANKI",hinglish,listing,dap,675,200,barabanki,,,,,shouting + emoji
+E008,"DAP 675x200 Barabanki",hinglish,listing,dap,675,200,barabanki,,,,,times shorthand
+E009,"DAP 200 675 Lucknow",hinglish,listing,dap,675,200,lucknow,,,,,unmarked reverse order
 E010,"urea 250 chahiye Lucknow",hinglish,buy,urea,,250,lucknow,,,,,assumed bags near buy
-E011,"DAP 135 me 200 bag hai Barabanki",hinglish,listing,dap,,200,barabanki,,,,,out-of-range price unclear
+E011,"DAP 90 me 200 bag hai Barabanki",hinglish,listing,dap,,200,barabanki,,,,,out-of-range price unclear
 E012,"DAP 13500 me 200 bag hai Barabanki",hinglish,listing,dap,,200,barabanki,,,,,absurdly high price unclear
 E013,"bhusa 300 me 50 bag hai Lucknow",hinglish,listing,,300,50,lucknow,,,,,unknown product bhusa
-E014,"DAP 1350 me 100 bag Mumbai",hinglish,listing,dap,1350,100,,,,,,unknown city Mumbai
+E014,"DAP 675 me 100 bag Mumbai",hinglish,listing,dap,675,100,,,,,,unknown city Mumbai
 E015,"Lucknow se Barabanki bhej do 100 bag DAP chahiye",hinglish,buy,dap,,100,lucknow,,,,,two districts keep first
-E016,"2.5 bag DAP 1350 me hai Unnao",hinglish,listing,dap,1350,2,unnao,,,,,fractional bag floor
-E017,"0 bag DAP 1350 me hai Unnao",hinglish,listing,dap,1350,,unnao,,,,,zero qty invalid
-E018,"DAP 1350 mein chahiye Lucknow",hinglish,buy,dap,,,lucknow,,,,,buy with price limit missing qty
-E019,"DAP 1350 tak 100 bag chahiye Lucknow",hinglish,buy,dap,,100,lucknow,,,,,buy with max price
+E016,"2.5 bag DAP 675 me hai Unnao",hinglish,listing,dap,675,2,unnao,,,,,fractional bag floor
+E017,"0 bag DAP 675 me hai Unnao",hinglish,listing,dap,675,,unnao,,,,,zero qty invalid
+E018,"DAP 675 mein chahiye Lucknow",hinglish,buy,dap,,,lucknow,,,,,buy with price limit missing qty
+E019,"DAP 675 tak 100 bag chahiye Lucknow",hinglish,buy,dap,,100,lucknow,,,,,buy with max price
 E020,"DAP chahiye aur hai bhi",hinglish,unknown,,,,,,,,,conflicting buy+listing
 E021,"DAP aur urea dono 100 bag",hinglish,listing,dap,,100,,urea,,100,,shared qty missing price
-E022,"DAP 1350 me 100 bag, urea 270 me 200 bag aur MOP 1200 me 50 bag, Kanpur",hinglish,listing,dap,1350,100,kanpur,urea,270,200,kanpur,three products (first 2 scored)
-E023,"ab 1340 kar do",hinglish,update,,1340,,,,,,,update without product
+E022,"DAP 675 me 100 bag, urea 150 me 200 bag aur MOP 600 me 50 bag, Kanpur",hinglish,listing,dap,675,100,kanpur,urea,150,200,kanpur,three products (first 2 scored)
+E023,"ab 670 kar do",hinglish,update,,670,,,,,,,update without product
 E024,"stock 150 ho gaya",hinglish,update,,,150,,,,,,update stock without product
 E025,"what is DAP price in Lucknow",en,price_check,dap,,,lucknow,,,,,non-contiguous price check
-E026,"dosa nahi, DAP 1350 me 100 bag hai Barabanki",hinglish,listing,dap,1350,100,barabanki,,,,,number word inside dosa
-E027,"sauda pakka, urea 270 me 150 bag hai Hardoi",hinglish,listing,urea,270,150,hardoi,,,,,number word inside sauda
+E026,"dosa nahi, DAP 675 me 100 bag hai Barabanki",hinglish,listing,dap,675,100,barabanki,,,,,number word inside dosa
+E027,"sauda pakka, urea 150 me 150 bag hai Hardoi",hinglish,listing,urea,150,150,hardoi,,,,,number word inside sauda
 E028,"👍🔥",hinglish,unknown,,,,,,,,,emoji only
 E029,"",hinglish,unknown,,,,,,,,,empty string
 E030,"mai hai mein",hinglish,unknown,,,,,,,,,ordinary words no false fuzzy
-E031,"DAP 1350 me 100 bag, ""best quality"", lko",hinglish,listing,dap,1350,100,lucknow,,,,,quoted commas + abbr lko
-E032,"यूरिया 6 रुपये किलो 200 बोरी है बनारस",hi,listing,urea,270,200,varanasi,,,,,devanagari per-kg + banaras alias
-E033,"NPK 12-32-16 1400 me 50 bag hai Agra",hinglish,listing,npk,1400,50,agra,,,,,npk grade with hyphens
+E031,"DAP 675 me 100 bag, ""best quality"", lko",hinglish,listing,dap,675,100,lucknow,,,,,quoted commas + abbr lko
+E032,"यूरिया 6 रुपये किलो 200 बोरी है बनारस",hi,listing,urea,150,200,varanasi,,,,,devanagari per-kg + banaras alias
+E033,"NPK 12-32-16 700 me 50 bag hai Agra",hinglish,listing,npk,700,50,agra,,,,,npk grade with hyphens
 E034,"DAP",hinglish,unknown,dap,,,,,,,,very short product only

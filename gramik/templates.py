@@ -37,18 +37,21 @@ def cluster_display(cluster: str, cfg: AppConfig) -> str:
 
 
 def format_options_line(options: list[MatchOption], cfg: AppConfig) -> str:
-    """Format up to 3 anonymous match options onto one compact line (no vendor names)."""
+    """Format up to 3 anonymous match options onto one compact line with ₹/kg and 25kg bag stock."""
     parts: list[str] = []
     for idx, opt in enumerate(options, start=1):
         loc = location_display(opt.district, cfg)
-        parts.append(f"({idx}) {loc} ₹{opt.price_per_bag} ({opt.available_bags} bag, {opt.reason})")
+        per_kg = round(opt.price_per_bag / 25, 2)
+        parts.append(
+            f"({idx}) {loc} ₹{per_kg:g}/kg (₹{opt.price_per_bag}/25kg bag, {opt.available_bags} bag / {opt.available_bags * 25}kg, {opt.reason})"
+        )
     return " | ".join(parts)
 
 
 def format_split_legs(legs: list[SplitLeg], cfg: AppConfig) -> str:
     """Format split-plan legs onto one compact line without revealing vendor names."""
     parts = [
-        f"{location_display(leg.district, cfg)} {leg.bags} bag @₹{leg.price_per_bag}"
+        f"{location_display(leg.district, cfg)} {leg.bags} bag ({leg.bags * 25}kg) @₹{round(leg.price_per_bag / 25, 2):g}/kg"
         for leg in legs
     ]
     return " + ".join(parts)

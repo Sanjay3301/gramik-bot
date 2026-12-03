@@ -104,15 +104,15 @@ All labels in [test_messages.csv](file:///C:/Users/Sanjay%20singh/.gemini/antigr
 ### Honest Failure Examples & Known Limits
 
 - **Baseline Failures Found & Fixed:** Before tuning, `T072` (`"Selling 200 bags DAP at 28 per kg..."`) failed because the `per kg` lookahead window bled across `200 bags` into `28 per kg`; `T019` (`"लेना है"`) conflicted with `listing` `"है"`; `T067`/`E030` (`"kya haal hai bhai"`, `"mai hai mein"`) triggered `listing` with zero items; `T077` (`"good morning ji"`) triggered `yes`; `E032` missed Devanagari `"रुपये किलो"`.
-- **Remaining Edge-Set Mismatch (`E022`):** `"DAP 1350 me 100 bag, urea 270 me 200 bag aur MOP 1200 me 50 bag, Kanpur"` extracts all 3 items correctly, while the 2-item CSV schema only holds `*_1` and `*_2` columns.
+- **Remaining Edge-Set Mismatch (`E022`):** `"DAP 675 me 100 bag, urea 150 me 200 bag aur MOP 600 me 50 bag, Kanpur"` extracts all 3 items correctly, while the 2-item CSV schema only holds `*_1` and `*_2` columns.
 - See [ASSUMPTIONS.md](file:///C:/Users/Sanjay%20singh/.gemini/antigravity/scratch/gramik-bot/docs/ASSUMPTIONS.md) for all assumptions (72h expiry, 48h reminders, 20% outlier threshold, 10m reservations/pending TTL, 50/30/20 weights, vendor anonymity until deal confirmation) and known limits.
 
 ## 3-Minute Demo Script
 
-1. **Reset & Board Overview:** Run `streamlit run app/streamlit_app.py`, click **Reset demo data** to show the seeded Lucknow cluster board (Brief vendors A–D + MOP/SSP/NPK).
-2. **New Listing & Read-Back:** As `Ramesh Traders (vendor_a)`, send `"SSP 450 me 100 bag hai, Barabanki"` -> confirm with `"haan"` -> board updates live.
-3. **Price Update:** As `Ramesh Traders`, send `"DAP ab 1340 kar do"` -> confirm merged read-back keeping stock `200` -> `"haan"`.
-4. **Split Order & Queued Vendor Notices:** Switch to `Mohan Retailer (buyer_lko)`, send `"DAP 250 bag chahiye Lucknow"` -> confirm split (`80 @ ₹1330 + 170 @ ₹1340`) with `"split theek hai"` -> switch to `Ramesh Traders` and `Surya Agro` to show queued deal notices and reduced stock.
+1. **Reset & Board Overview:** Run `streamlit run app/streamlit_app.py`, click **Reset demo data** to show the seeded rate board (`₹/kg` primary rate + `1 bag = 25 kg` across 7 UP clusters).
+2. **New Listing & Read-Back:** As `Ramesh Traders (vendor_a)`, send `"SSP 225 me 100 bag hai, Barabanki"` -> confirm with `"haan"` -> board updates live.
+3. **Price Update:** As `Ramesh Traders`, send `"DAP ab 670 kar do"` -> confirm merged read-back keeping stock `400` -> `"haan"`.
+4. **Kg-to-Bag Buy & Queued Notices:** Switch to `Mohan Retailer (buyer_lko)`, send `"400 kg DAP chahiye Lucknow"` (auto-converts to `16 bag (400kg)`) or `"DAP 250 bag chahiye Lucknow"` (split plan) -> confirm -> switch to vendor chats to show queued deal notices and reduced stock.
 5. **No-Match Nearest Cluster:** Switch to `Agra Kisan (buyer_agr)`, send `"Need 50 bags DAP in Agra"` -> bot reports Agra cluster empty and suggests Lucknow cluster.
 
 ## AI Assistant Disclosure

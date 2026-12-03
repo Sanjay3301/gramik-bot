@@ -35,11 +35,11 @@ def test_language_detection_hi_hinglish_en_and_mixed(msg: str, expected_lang: st
 @pytest.mark.parametrize(
     "msg",
     [
-        "DAP 1350 me 200 bag hai, Barabanki",
-        "यूरिया 270 में 500 बोरी उपलब्ध है सीतापुर",
-        "Selling 100 bags MOP at 1200 in Kanpur",
-        "SSP 450 me 80 bori rakha hai Unnao",
-        "NPK 1400 available 60 bags in Varanasi",
+        "DAP 675 me 200 bag hai, Barabanki",
+        "यूरिया 150 में 500 बोरी उपलब्ध है सीतापुर",
+        "Selling 100 bags MOP at 600 in Kanpur",
+        "SSP 220 me 80 bori rakha hai Unnao",
+        "NPK 710 available 60 bags in Varanasi",
     ],
 )
 def test_listing_intent_across_languages(msg: str) -> None:
@@ -75,12 +75,12 @@ def test_buy_intent_across_languages(msg: str) -> None:
 @pytest.mark.parametrize(
     ("msg", "expected_prod", "expected_price", "expected_qty"),
     [
-        ("ab 1340 kar do", None, 1340, None),
-        ("DAP ab 1340", "dap", 1340, None),
+        ("ab 670 kar do", None, 670, None),
+        ("DAP ab 670", "dap", 670, None),
         ("stock 150 ho gaya", None, None, 150),
-        ("naya rate DAP 1340", "dap", 1340, None),
-        ("update Urea price to 275", "urea", 275, None),
-        ("यूरिया अब 280 कर दो", "urea", 280, None),
+        ("naya rate DAP 670", "dap", 670, None),
+        ("update Urea price to 155", "urea", 155, None),
+        ("यूरिया अब 160 कर दो", "urea", 160, None),
     ],
 )
 def test_update_intent_forms(
@@ -141,15 +141,15 @@ def test_price_check_intent_forms(msg: str) -> None:
 
 def test_two_products_with_shared_trailing_location() -> None:
     """E3.1 & E3.4: Two products split cleanly and share trailing location without extra segment."""
-    res = parse_message("DAP 1350 me 200 bag aur urea 265 me 150 bag, Lucknow", CFG)
+    res = parse_message("DAP 675 me 200 bag aur urea 147 me 150 bag, Lucknow", CFG)
     assert res.intent == "listing"
     assert len(res.items) == 2
     assert res.items[0].product == "dap"
-    assert res.items[0].price_per_bag == 1350
+    assert res.items[0].price_per_bag == 675
     assert res.items[0].qty_bags == 200
     assert res.items[0].location == "lucknow"
     assert res.items[1].product == "urea"
-    assert res.items[1].price_per_bag == 265
+    assert res.items[1].price_per_bag == 147
     assert res.items[1].qty_bags == 150
     assert res.items[1].location == "lucknow"
     assert res.confidence == "high"
@@ -167,12 +167,12 @@ def test_two_products_sharing_one_qty_marked_ambiguous() -> None:
 def test_three_products_in_one_message() -> None:
     """E3.3: Three products in one message produce three parsed items sharing location."""
     res = parse_message(
-        "DAP 1350 me 100 bag, urea 270 me 200 bag aur MOP 1200 me 50 bag, Kanpur",
+        "DAP 675 me 100 bag, urea 150 me 200 bag aur MOP 600 me 50 bag, Kanpur",
         CFG,
     )
     assert res.intent == "listing"
     assert [it.product for it in res.items] == ["dap", "urea", "mop"]
-    assert [it.price_per_bag for it in res.items] == [1350, 270, 1200]
+    assert [it.price_per_bag for it in res.items] == [675, 150, 600]
     assert [it.qty_bags for it in res.items] == [100, 200, 50]
     assert all(it.location == "kanpur" for it in res.items)
 
@@ -247,27 +247,27 @@ def test_very_short_messages() -> None:
 
 def test_all_caps_and_noisy_listing() -> None:
     """E3.15: All-caps shouting and emoji still parse into a complete listing."""
-    res = parse_message("DAAAP 1350!!! 200 BAG HAI 🔥 BARABANKI", CFG)
+    res = parse_message("DAAAP 675!!! 200 BAG HAI 🔥 BARABANKI", CFG)
     assert res.intent == "listing"
     assert res.items[0].product == "dap"
-    assert res.items[0].price_per_bag == 1350
+    assert res.items[0].price_per_bag == 675
     assert res.items[0].qty_bags == 200
     assert res.items[0].location == "barabanki"
 
 
 def test_buy_with_max_price_limit() -> None:
-    """E3.16: Buy message with '1350 tak' records max_price note instead of listing price."""
-    res = parse_message("DAP 1350 tak 100 bag chahiye", CFG)
+    """E3.16: Buy message with '675 tak' records max_price note instead of listing price."""
+    res = parse_message("DAP 675 tak 100 bag chahiye", CFG)
     assert res.intent == "buy"
     assert res.items[0].product == "dap"
     assert res.items[0].qty_bags == 100
     assert res.items[0].price_per_bag is None
-    assert "max_price:1350" in res.notes
+    assert "max_price:675" in res.notes
 
 
 def test_confidence_levels_and_missing() -> None:
     """Confidence is high for full listing, low when missing price, medium when unit assumed."""
-    full = parse_message("DAP 1350 me 200 bag hai, Barabanki", CFG)
+    full = parse_message("DAP 675 me 200 bag hai, Barabanki", CFG)
     assert full.confidence == "high"
     assert full.missing == []
 

@@ -17,19 +17,19 @@ CFG = load_config()
 
 
 def test_brief_example_listing() -> None:
-    """Brief example: 'DAP 1350 me 200 bag hai, Barabanki'."""
-    msg = "DAP 1350 me 200 bag hai, Barabanki"
+    """Listing extraction with 25kg bag price: 'DAP 675 me 200 bag hai, Barabanki'."""
+    msg = "DAP 675 me 200 bag hai, Barabanki"
     prods, _ = find_products(msg, CFG)
     loc, _ = find_location(msg, CFG)
     price, qty, _ = disambiguate_numbers(msg, prods[0], CFG)
     assert prods == ["dap"]
     assert loc == "barabanki"
-    assert price == 1350
+    assert price == 675
     assert qty == 200
 
 
 def test_brief_example_buy() -> None:
-    """Brief example: 'urea 250 bag chahiye Lucknow'."""
+    """Buy extraction: 'urea 250 bag chahiye Lucknow'."""
     msg = "urea 250 bag chahiye Lucknow"
     prods, _ = find_products(msg, CFG)
     loc, _ = find_location(msg, CFG)
@@ -43,30 +43,30 @@ def test_brief_example_buy() -> None:
 @pytest.mark.parametrize(
     ("msg", "product", "expected_price"),
     [
-        ("DAP 27 kg ke hisab se", "dap", 1350),
-        ("DAP 27/kg 200 bag", "dap", 1350),
-        ("urea 6/kg", "urea", 270),
-        ("urea 6 rupay kilo", "urea", 270),
-        ("DAP 27 per kg", "dap", 1350),
+        ("DAP 27 kg ke hisab se", "dap", 675),
+        ("DAP 27/kg 200 bag", "dap", 675),
+        ("urea 6/kg", "urea", 150),
+        ("urea 6 rupay kilo", "urea", 150),
+        ("DAP 27 per kg", "dap", 675),
     ],
 )
 def test_per_kg_prices_converted_to_per_bag(msg: str, product: str, expected_price: int) -> None:
-    """E2.1: Per-kg rates multiply by the product's pack_kg."""
+    """E2.1: Per-kg rates multiply by pack_kg (25 kg)."""
     price, _ = find_price(msg, product, CFG)
     assert price == expected_price
 
 
 def test_per_bag_explicit_stays_unchanged() -> None:
     """E2.2: Explicit 'per bag' price is never multiplied."""
-    price, _ = find_price("DAP 1350 per bag 100 bag", "dap", CFG)
-    assert price == 1350
+    price, _ = find_price("DAP 675 per bag 100 bag", "dap", CFG)
+    assert price == 675
 
 
-@pytest.mark.parametrize("msg", ["DAP 1350 200", "DAP 200 1350"])
+@pytest.mark.parametrize("msg", ["DAP 675 200", "DAP 200 675"])
 def test_unmarked_numbers_order_independent(msg: str) -> None:
     """E2.3: Unmarked price and quantity disambiguate identically regardless of order."""
     price, qty, _ = disambiguate_numbers(msg, "dap", CFG)
-    assert price == 1350
+    assert price == 675
     assert qty == 200
 
 
@@ -84,18 +84,20 @@ def test_out_of_range_price_marked_unclear_not_accepted(msg: str) -> None:
 @pytest.mark.parametrize(
     ("msg", "product", "expected_qty"),
     [
-        ("5 quintal DAP", "dap", 10),
-        ("1 quintal urea", "urea", 2),
-        ("2 ton urea", "urea", 44),
-        ("1 ton DAP", "dap", 20),
-        ("2000 kg urea", "urea", 44),
+        ("400 kg DAP", "dap", 16),
+        ("25 kg DAP", "dap", 1),
+        ("5 quintal DAP", "dap", 20),
+        ("1 quintal urea", "urea", 4),
+        ("2 ton urea", "urea", 80),
+        ("1 ton DAP", "dap", 40),
+        ("2000 kg urea", "urea", 80),
         ("200 bori DAP", "dap", 200),
         ("150 katta urea", "urea", 150),
         ("100 बोरी यूरिया", "urea", 100),
     ],
 )
 def test_quantity_unit_conversions(msg: str, product: str, expected_qty: int) -> None:
-    """E2.5: Quintal, ton, kg, bori, and katta convert accurately to whole bags."""
+    """E2.5: kg, quintal, ton, bori, and katta convert accurately to 25 kg bags."""
     qty, _ = find_quantity(msg, product, CFG)
     assert qty == expected_qty
 
@@ -111,13 +113,13 @@ def test_quantity_without_unit_near_buy_word() -> None:
 @pytest.mark.parametrize(
     ("msg", "expected_prod"),
     [
-        ("yuria 270", "urea"),
-        ("diap 1350", "dap"),
-        ("potas 1200", "mop"),
-        ("dap khaad 1350", "dap"),
-        ("यूरिया 270", "urea"),
-        ("डीएपी 1350", "dap"),
-        ("पोटाश 1100", "mop"),
+        ("yuria 150", "urea"),
+        ("diap 675", "dap"),
+        ("potas 600", "mop"),
+        ("dap khaad 675", "dap"),
+        ("यूरिया 150", "urea"),
+        ("डीएपी 675", "dap"),
+        ("पोटाश 600", "mop"),
     ],
 )
 def test_product_typos_and_devanagari(msg: str, expected_prod: str) -> None:
@@ -174,26 +176,26 @@ def test_two_districts_keeps_first_and_notes() -> None:
     assert "multiple_locations" in notes
 
 
-@pytest.mark.parametrize("msg", ["0 bag DAP 1350", "-50 bag DAP 1350", "99999999 bag DAP 1350"])
+@pytest.mark.parametrize("msg", ["0 bag DAP 675", "-50 bag DAP 675", "99999999 bag DAP 675"])
 def test_zero_negative_and_absurd_qty_invalid(msg: str) -> None:
     """E2.13 & E2.16: Zero, negative, and absurdly large quantities are rejected."""
     price, qty, notes = disambiguate_numbers(msg, "dap", CFG)
     assert qty is None
-    assert price == 1350
+    assert price == 675
     assert "invalid_qty" in notes
 
 
 def test_fractional_bags_rounded_down_with_note() -> None:
     """E2.14: Fractional bag quantities round down via floor and record a note."""
-    price, qty, notes = disambiguate_numbers("2.5 bag DAP 1350", "dap", CFG)
+    price, qty, notes = disambiguate_numbers("2.5 bag DAP 675", "dap", CFG)
     assert qty == 2
-    assert price == 1350
+    assert price == 675
     assert "fractional_rounded_down" in notes
 
 
-@pytest.mark.parametrize("msg", ["DAP 1350x200", "DAP 1350*200"])
+@pytest.mark.parametrize("msg", ["DAP 675x200", "DAP 675*200"])
 def test_price_and_qty_joined_by_multiplier_symbol(msg: str) -> None:
     """E2.15: Price and quantity separated by x or * split cleanly."""
     price, qty, _ = disambiguate_numbers(msg, "dap", CFG)
-    assert price == 1350
+    assert price == 675
     assert qty == 200

@@ -1,36 +1,36 @@
 id,message,language,true_intent,true_product_1,true_price_1,true_qty_1,true_location_1,true_product_2,true_price_2,true_qty_2,true_location_2,notes
-T001,"DAP 1350 me 200 bag hai, Barabanki",hinglish,listing,dap,1350,200,barabanki,,,,,brief example listing
-T002,"urea 265 me 150 bag available Lucknow",hinglish,listing,urea,265,150,lucknow,,,,,standard hinglish listing
-T003,"MOP 1200 me 60 bori rakha hai Sitapur",hinglish,listing,mop,1200,60,sitapur,,,,,bori unit
-T004,"SSP 450 me 120 katta hai Unao",hinglish,listing,ssp,450,120,unnao,,,,,katta unit + typo unao
-T005,"NPK 1450 me 80 bag hai Kanpur",hinglish,listing,npk,1450,80,kanpur,,,,,npk listing
-T006,"DAP 27/kg 100 bag hai Hardoi",hinglish,listing,dap,1350,100,hardoi,,,,,per-kg price
-T007,"यूरिया 270 में 500 बोरी उपलब्ध है सीतापुर",hi,listing,urea,270,500,sitapur,,,,,devanagari listing
-T008,"डीएपी 1360 में 150 बोरी है बाराबंकी",hi,listing,dap,1360,150,barabanki,,,,,devanagari listing
-T009,"पोटाश 1150 में 40 बैग उपलब्ध है गोरखपुर",hi,listing,mop,1150,40,gorakhpur,,,,,devanagari mop
-T010,"Selling 200 bags DAP at 1340 in Varanasi",en,listing,dap,1340,200,varanasi,,,,,english listing
-T011,"Available 100 bags Urea at 275 in Agra",en,listing,urea,275,100,agra,,,,,english urea listing
-T012,"Selling 5 quintal DAP at 1350 in Ayodhya",en,listing,dap,1350,10,ayodhya,,,,,quintal conversion
+T001,"DAP 675 me 200 bag hai, Barabanki",hinglish,listing,dap,675,200,barabanki,,,,,brief example listing
+T002,"urea 150 me 150 bag available Lucknow",hinglish,listing,urea,150,150,lucknow,,,,,standard hinglish listing
+T003,"MOP 600 me 60 bori rakha hai Sitapur",hinglish,listing,mop,600,60,sitapur,,,,,bori unit
+T004,"SSP 225 me 120 katta hai Unao",hinglish,listing,ssp,225,120,unnao,,,,,katta unit + typo unao
+T005,"NPK 725 me 80 bag hai Kanpur",hinglish,listing,npk,725,80,kanpur,,,,,npk listing
+T006,"DAP 27/kg 100 bag hai Hardoi",hinglish,listing,dap,675,100,hardoi,,,,,per-kg price
+T007,"यूरिया 150 में 500 बोरी उपलब्ध है सीतापुर",hi,listing,urea,150,500,sitapur,,,,,devanagari listing
+T008,"डीएपी 680 में 150 बोरी है बाराबंकी",hi,listing,dap,680,150,barabanki,,,,,devanagari listing
+T009,"पोटाश 575 में 40 बैग उपलब्ध है गोरखपुर",hi,listing,mop,575,40,gorakhpur,,,,,devanagari mop
+T010,"Selling 200 bags DAP at 670 in Varanasi",en,listing,dap,670,200,varanasi,,,,,english listing
+T011,"Available 100 bags Urea at 155 in Agra",en,listing,urea,155,100,agra,,,,,english urea listing
+T012,"Selling 5 quintal DAP at 675 in Ayodhya",en,listing,dap,675,20,ayodhya,,,,,quintal conversion
 T013,"urea 250 bag chahiye Lucknow",hinglish,buy,urea,,250,lucknow,,,,,brief example buy
 T014,"DAP 100 bag chahiye Barabanki",hinglish,buy,dap,,100,barabanki,,,,,hinglish buy
 T015,"MOP 50 bori lena hai Kanpur",hinglish,buy,mop,,50,kanpur,,,,,bori buy
-T016,"SSP 2 ton chahiye Prayagraj",hinglish,buy,ssp,,40,prayagraj,,,,,ton conversion
+T016,"SSP 2 ton chahiye Prayagraj",hinglish,buy,ssp,,80,prayagraj,,,,,ton conversion
 T017,"yuria 150 bag chahie Brabanki",hinglish,buy,urea,,150,barabanki,,,,,typos yuria+brabanki
 T018,"यूरिया 200 बैग चाहिए लखनऊ",hi,buy,urea,,200,lucknow,,,,,devanagari buy
 T019,"डीएपी 50 बोरी लेना है कानपुर",hi,buy,dap,,50,kanpur,,,,,devanagari dap buy
 T020,"Need 120 bags DAP in Lucknow",en,buy,dap,,120,lucknow,,,,,english buy
 T021,"Want to buy 80 bags Urea in Mathura",en,buy,urea,,80,mathura,,,,,english urea buy
-T022,"Order 1 ton DAP in Mirzapur",en,buy,dap,,20,mirzapur,,,,,english ton buy
-T023,"Need 2000 kg Urea in Gonda",en,buy,urea,,44,gonda,,,,,english kg buy
+T022,"Order 1 ton DAP in Mirzapur",en,buy,dap,,40,mirzapur,,,,,english ton buy
+T023,"Need 2000 kg Urea in Gonda",en,buy,urea,,80,gonda,,,,,english kg buy
 T024,"diap 60 bag chahiye Lucnow",hinglish,buy,dap,,60,lucknow,,,,,typos diap+lucnow
-T025,"DAP ab 1340 kar do",hinglish,update,dap,1340,,,,,,,hinglish update price
+T025,"DAP ab 670 kar do",hinglish,update,dap,670,,,,,,,hinglish update price
 T026,"urea stock 300 bag ho gaya",hinglish,update,urea,,300,,,,,,hinglish update stock
-T027,"naya rate MOP 1180 kar do",hinglish,update,mop,1180,,,,,,,hinglish new rate
-T028,"यूरिया अब 275 कर दो",hi,update,urea,275,,,,,,,devanagari update
-T029,"डीएपी नया रेट 1380",hi,update,dap,1380,,,,,,,devanagari new rate
-T030,"Update DAP price to 1320",en,update,dap,1320,,,,,,,english update price
+T027,"naya rate MOP 590 kar do",hinglish,update,mop,590,,,,,,,hinglish new rate
+T028,"यूरिया अब 155 कर दो",hi,update,urea,155,,,,,,,devanagari update
+T029,"डीएपी नया रेट 690",hi,update,dap,690,,,,,,,devanagari new rate
+T030,"Update DAP price to 660",en,update,dap,660,,,,,,,english update price
 T031,"Change Urea stock to 180 bags",en,update,urea,,180,,,,,,english update stock
-T032,"SSP ab 470 kar do",hinglish,update,ssp,470,,,,,,,ssp update
+T032,"SSP ab 235 kar do",hinglish,update,ssp,235,,,,,,,ssp update
 T033,"DAP hata do",hinglish,remove,dap,,,,,,,,hinglish remove
 T034,"urea band",hinglish,remove,urea,,,,,,,,hinglish remove band
 T035,"MOP nahi hai",hinglish,remove,mop,,,,,,,,nahi hai remove
@@ -67,17 +67,17 @@ T065,"hello",en,unknown,,,,,,,,,greeting
 T066,"namaste",hinglish,unknown,,,,,,,,,greeting hi
 T067,"kya haal hai bhai",hinglish,unknown,,,,,,,,,smalltalk
 T068,"thanks",en,unknown,,,,,,,,,thanks
-T069,"DAP 1350 me 200 bag aur urea 265 me 150 bag, Lucknow",hinglish,listing,dap,1350,200,lucknow,urea,265,150,lucknow,two-product listing
-T070,"DAP 27/kg 50 bag and Urea 6/kg 100 bag, Sitapur",en,listing,dap,1350,50,sitapur,urea,270,100,sitapur,two-product per-kg
+T069,"DAP 675 me 200 bag aur urea 150 me 150 bag, Lucknow",hinglish,listing,dap,675,200,lucknow,urea,150,150,lucknow,two-product listing
+T070,"DAP 27/kg 50 bag and Urea 6/kg 100 bag, Sitapur",en,listing,dap,675,50,sitapur,urea,150,100,sitapur,two-product per-kg
 T071,"DAP 50 bag aur urea 80 bag chahiye Barabanki",hinglish,buy,dap,,50,barabanki,urea,,80,barabanki,two-product buy
-T072,"Selling 200 bags DAP at 28 per kg and 100 bags MOP at 24 per kg in Unnao",en,listing,dap,1400,200,unnao,mop,1200,100,unnao,two-product english per-kg
-T073,"potas 24/kg 40 bori hai Kaanpur",hinglish,listing,mop,1200,40,kanpur,,,,,typo potas+kaanpur + per-kg
-T074,"uriyya 6 rupay kilo 1 quintal hai Seetapur",hinglish,listing,urea,270,2,sitapur,,,,,typo uriyya+seetapur + per-kg + quintal
-T075,"DAP 27 kg ke hisab se 100 bag hai Mirjapur",hinglish,listing,dap,1350,100,mirzapur,,,,,per-kg + typo mirjapur
-T076,"SSP 420 me 2 quintal hai Firojabad",hinglish,listing,ssp,420,4,firozabad,,,,,quintal + typo firojabad
+T072,"Selling 200 bags DAP at 28 per kg and 100 bags MOP at 24 per kg in Unnao",en,listing,dap,700,200,unnao,mop,600,100,unnao,two-product english per-kg
+T073,"potas 24/kg 40 bori hai Kaanpur",hinglish,listing,mop,600,40,kanpur,,,,,typo potas+kaanpur + per-kg
+T074,"uriyya 6 rupay kilo 1 quintal hai Seetapur",hinglish,listing,urea,150,4,sitapur,,,,,typo uriyya+seetapur + per-kg + quintal
+T075,"DAP 27 kg ke hisab se 100 bag hai Mirjapur",hinglish,listing,dap,675,100,mirzapur,,,,,per-kg + typo mirjapur
+T076,"SSP 210 me 2 quintal hai Firojabad",hinglish,listing,ssp,210,8,firozabad,,,,,quintal + typo firojabad
 T077,"good morning ji",hinglish,unknown,,,,,,,,,greeting
 T078,"dhanyavad bhai",hinglish,unknown,,,,,,,,,thanks hinglish
-T079,"1350",hinglish,unknown,,,,,,,,,lone number vague
+T079,"675",hinglish,unknown,,,,,,,,,lone number vague
 T080,"👍",hinglish,unknown,,,,,,,,,emoji only noise
-T081,"डीएपी 1350 में 100 बोरी और यूरिया 270 में 200 बोरी है अयोध्या",hi,listing,dap,1350,100,ayodhya,urea,270,200,ayodhya,two-product devanagari listing
+T081,"डीएपी 675 में 100 बोरी और यूरिया 150 में 200 बोरी है अयोध्या",hi,listing,dap,675,100,ayodhya,urea,150,200,ayodhya,two-product devanagari listing
 T082,"Need 50 bags MOP and 100 bags SSP in Gorakhpur",en,buy,mop,,50,gorakhpur,ssp,,100,gorakhpur,two-product english buy

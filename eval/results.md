@@ -54,4 +54,4 @@ _No failures._
 
 | id | message | expected | got |
 | --- | --- | --- | --- |
-| E022 | DAP 1350 me 100 bag, urea 270 me 200 bag aur MOP 1200 me 50 bag, Kanpur | listing [dap/1350/100/kanpur; urea/270/200/kanpur] | listing [dap/1350/100/kanpur; urea/270/200/kanpur; mop/1200/50/kanpur] |
+| E022 | DAP 675 me 100 bag, urea 150 me 200 bag aur MOP 600 me 50 bag, Kanpur | listing [dap/675/100/kanpur; urea/150/200/kanpur] | listing [dap/675/100/kanpur; urea/150/200/kanpur; mop/600/50/kanpur] |

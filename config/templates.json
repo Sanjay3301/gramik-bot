@@ -55,14 +55,14 @@
     "en": "{product} at ₹{price} is far from the cluster median (~₹{median}). Confirm? Yes / No"
   },
   "top_matches": {
-    "hi": "{product} ({qty} बैग) के टॉप विकल्प:\n{options}",
-    "hinglish": "{product} ({qty} bag) ke best options:\n{options}",
-    "en": "Top options for {product} ({qty} bags):\n{options}"
+    "hi": "{product} ({qty}) के टॉप विकल्प:\n{options}",
+    "hinglish": "{product} ({qty}) ke best options:\n{options}",
+    "en": "Top options for {product} ({qty}):\n{options}"
   },
   "split_plan": {
-    "hi": "एक विक्रेता के पास पूरे {qty} बैग नहीं हैं। स्प्लिट प्लान (कुल ₹{total}, औसत ₹{blended}/बैग):\n{legs}",
-    "hinglish": "Ek vendor ke paas {qty} bag nahi hain. Split plan (total ₹{total}, avg ₹{blended}/bag):\n{legs}",
-    "en": "No single vendor has {qty} bags. Split plan (total ₹{total}, avg ₹{blended}/bag):\n{legs}"
+    "hi": "एक विक्रेता के पास पूरे {qty} नहीं हैं। स्प्लिट प्लान (कुल ₹{total}, औसत ₹{blended}/बैग):\n{legs}",
+    "hinglish": "Ek vendor ke paas {qty} nahi hain. Split plan (total ₹{total}, avg ₹{blended}/bag):\n{legs}",
+    "en": "No single vendor has {qty}. Split plan (total ₹{total}, avg ₹{blended}/bag):\n{legs}"
   },
   "no_match_nearest_cluster": {
     "hi": "{cluster} में {product} उपलब्ध नहीं है। नजदीकी {nearest_cluster}: {best_option}",
