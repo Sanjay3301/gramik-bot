@@ -1,0 +1,42 @@
+{
+  "lucknow": {
+    "display": "Lucknow cluster",
+    "hub": "lucknow",
+    "nearest": ["kanpur", "ayodhya", "prayagraj"]
+  },
+  "kanpur": {
+    "display": "Kanpur cluster",
+    "hub": "kanpur",
+    "nearest": ["lucknow", "prayagraj", "agra"]
+  },
+  "varanasi": {
+    "display": "Varanasi cluster",
+    "hub": "varanasi",
+    "nearest": ["prayagraj", "ayodhya", "gorakhpur"]
+  },
+  "agra": {
+    "display": "Agra cluster",
+    "hub": "agra",
+    "nearest": ["kanpur", "lucknow", "prayagraj"]
+  },
+  "gorakhpur": {
+    "display": "Gorakhpur cluster",
+    "hub": "gorakhpur",
+    "nearest": ["basti", "ayodhya", "varanasi"]
+  },
+  "prayagraj": {
+    "display": "Prayagraj cluster",
+    "hub": "prayagraj",
+    "nearest": ["varanasi", "kanpur", "lucknow"]
+  },
+  "ayodhya": {
+    "display": "Ayodhya cluster",
+    "hub": "ayodhya",
+    "nearest": ["basti", "lucknow", "prayagraj"]
+  },
+  "basti": {
+    "display": "Basti cluster",
+    "hub": "basti",
+    "nearest": ["ayodhya", "gorakhpur", "lucknow"]
+  }
+}

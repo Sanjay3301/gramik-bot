@@ -1,0 +1,61 @@
+{
+  "intent_keywords": {
+    "listing": [
+      "hai", "hain", "available", "stock", "rakha", "pada hai",
+      "de dunga", "dunga", "bechna", "becho", "sell", "selling",
+      "है", "उपलब्ध"
+    ],
+    "buy": [
+      "chahiye", "chahie", "chiye", "chaiye", "chye", "lena hai", "leni hai", "need", "want",
+      "buy", "order", "kharidna", "चाहिए", "लेना", "लेना है", "लेनी है"
+    ],
+    "price_check": [
+      "rate kya", "bhav", "bhaav", "price kya", "kitne ka",
+      "kya rate", "what is the rate", "rate?", "price batao", "rate batao",
+      "price bata", "rate bata", "भाव", "रेट क्या"
+    ],
+    "remove": [
+      "hata do", "hata de", "band", "khatam", "sold out",
+      "nahi hai", "nhi hai", "remove", "delete", "हटा", "खत्म"
+    ],
+    "update": [
+      "ab", "badal", "update", "change", "kar do", "ho gaya",
+      "naya rate", "new rate", "अब", "बदल", "नया रेट", "कर दो", "हो गया"
+    ]
+  },
+  "number_words": {
+    "ek": 1,
+    "do": 2,
+    "teen": 3,
+    "char": 4,
+    "paanch": 5,
+    "das": 10,
+    "sau": 100,
+    "dedh sau": 150,
+    "dhai sau": 250,
+    "hazaar": 1000,
+    "hazar": 1000,
+    "डेढ़ सौ": 150,
+    "ढाई सौ": 250
+  },
+  "units": {
+    "bag": ["bag", "bags", "bori", "bora", "katta", "kattey", "बोरी", "बैग", "बोरा"],
+    "kg": ["kg", "kilo", "किलो"],
+    "quintal": ["quintal", "qtl", "क्विंटल"],
+    "ton": ["ton", "tonne", "टन"]
+  },
+  "price_markers": [
+    "me", "mein", "mai", "में", "rate", "rs", "rupay", "rupaye",
+    "₹", "@", "per bag", "/bag", "/kg", "per kg"
+  ],
+  "yes": [
+    "haan", "han", "ha", "haa", "yes", "y", "ok", "okay",
+    "sahi", "theek", "ji", "हाँ", "हां", "सही", "ठीक"
+  ],
+  "no": [
+    "nahi", "nhi", "no", "n", "galat", "cancel", "नहीं", "गलत"
+  ],
+  "stopwords": [
+    "hello", "hi", "namaste", "kya haal", "thanks", "dhanyavad", "good morning", "good evening"
+  ]
+}

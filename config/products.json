@@ -1,0 +1,32 @@
+{
+  "dap": {
+    "display": "DAP",
+    "pack_kg": 50,
+    "aliases": ["dap", "diap", "di ap", "डीएपी", "dap khad"],
+    "price_range_per_bag": [900, 2000]
+  },
+  "urea": {
+    "display": "Urea",
+    "pack_kg": 45,
+    "aliases": ["urea", "yuria", "urya", "uriya", "यूरिया", "urea khad"],
+    "price_range_per_bag": [200, 500]
+  },
+  "mop": {
+    "display": "MOP",
+    "pack_kg": 50,
+    "aliases": ["mop", "potash", "पोटाश"],
+    "price_range_per_bag": [800, 2000]
+  },
+  "ssp": {
+    "display": "SSP",
+    "pack_kg": 50,
+    "aliases": ["ssp", "single super"],
+    "price_range_per_bag": [300, 800]
+  },
+  "npk": {
+    "display": "NPK",
+    "pack_kg": 50,
+    "aliases": ["npk", "एनपीके", "12 32 16"],
+    "price_range_per_bag": [900, 2000]
+  }
+}

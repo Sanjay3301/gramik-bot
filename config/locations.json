@@ -1,0 +1,177 @@
+{
+  "lucknow": {
+    "display": "Lucknow",
+    "aliases": ["lucknow", "lucnow", "lakhnau", "lko", "लखनऊ"],
+    "lat": 26.85,
+    "lon": 80.95,
+    "cluster": "lucknow"
+  },
+  "barabanki": {
+    "display": "Barabanki",
+    "aliases": ["barabanki", "brabanki", "bara banki", "bbk", "बाराबंकी"],
+    "lat": 26.93,
+    "lon": 81.19,
+    "cluster": "lucknow"
+  },
+  "sitapur": {
+    "display": "Sitapur",
+    "aliases": ["sitapur", "seetapur", "stp", "सीतापुर"],
+    "lat": 27.57,
+    "lon": 80.68,
+    "cluster": "lucknow"
+  },
+  "unnao": {
+    "display": "Unnao",
+    "aliases": ["unnao", "unao", "उन्नाव"],
+    "lat": 26.55,
+    "lon": 80.49,
+    "cluster": "lucknow"
+  },
+  "hardoi": {
+    "display": "Hardoi",
+    "aliases": ["hardoi", "hardoyi", "हरदोई"],
+    "lat": 27.40,
+    "lon": 80.13,
+    "cluster": "lucknow"
+  },
+  "raebareli": {
+    "display": "Raebareli",
+    "aliases": ["raebareli", "rae bareli", "raibareli", "rbl", "रायबरेली"],
+    "lat": 26.23,
+    "lon": 81.24,
+    "cluster": "lucknow"
+  },
+  "kanpur": {
+    "display": "Kanpur",
+    "aliases": ["kanpur", "kaanpur", "knp", "कानपुर"],
+    "lat": 26.45,
+    "lon": 80.33,
+    "cluster": "kanpur"
+  },
+  "kanpur_dehat": {
+    "display": "Kanpur Dehat",
+    "aliases": ["kanpur dehat", "kanpurdehat", "akbarpur", "कानपुर देहात"],
+    "lat": 26.40,
+    "lon": 79.96,
+    "cluster": "kanpur"
+  },
+  "fatehpur": {
+    "display": "Fatehpur",
+    "aliases": ["fatehpur", "fatepur", "फतेहपुर"],
+    "lat": 25.93,
+    "lon": 80.81,
+    "cluster": "kanpur"
+  },
+  "varanasi": {
+    "display": "Varanasi",
+    "aliases": ["varanasi", "banaras", "benares", "kashi", "bnr", "vns", "वाराणसी", "बनारस"],
+    "lat": 25.32,
+    "lon": 82.97,
+    "cluster": "varanasi"
+  },
+  "jaunpur": {
+    "display": "Jaunpur",
+    "aliases": ["jaunpur", "jonpur", "जौनपुर"],
+    "lat": 25.75,
+    "lon": 82.69,
+    "cluster": "varanasi"
+  },
+  "mirzapur": {
+    "display": "Mirzapur",
+    "aliases": ["mirzapur", "mirjapur", "मिर्जापुर"],
+    "lat": 25.15,
+    "lon": 82.57,
+    "cluster": "varanasi"
+  },
+  "ghazipur": {
+    "display": "Ghazipur",
+    "aliases": ["ghazipur", "gazipur", "गाजीपुर"],
+    "lat": 25.58,
+    "lon": 83.58,
+    "cluster": "varanasi"
+  },
+  "agra": {
+    "display": "Agra",
+    "aliases": ["agra", "aagra", "agr", "आगरा"],
+    "lat": 27.18,
+    "lon": 78.01,
+    "cluster": "agra"
+  },
+  "mathura": {
+    "display": "Mathura",
+    "aliases": ["mathura", "mathra", "मथुरा"],
+    "lat": 27.49,
+    "lon": 77.67,
+    "cluster": "agra"
+  },
+  "firozabad": {
+    "display": "Firozabad",
+    "aliases": ["firozabad", "firojabad", "फिरोजाबाद"],
+    "lat": 27.15,
+    "lon": 78.40,
+    "cluster": "agra"
+  },
+  "gorakhpur": {
+    "display": "Gorakhpur",
+    "aliases": ["gorakhpur", "gkp", "गोरखपुर"],
+    "lat": 26.76,
+    "lon": 83.37,
+    "cluster": "gorakhpur"
+  },
+  "deoria": {
+    "display": "Deoria",
+    "aliases": ["deoria", "devriya", "देवरिया"],
+    "lat": 26.50,
+    "lon": 83.78,
+    "cluster": "gorakhpur"
+  },
+  "kushinagar": {
+    "display": "Kushinagar",
+    "aliases": ["kushinagar", "padrauna", "कुशीनगर"],
+    "lat": 26.74,
+    "lon": 83.89,
+    "cluster": "gorakhpur"
+  },
+  "prayagraj": {
+    "display": "Prayagraj",
+    "aliases": ["prayagraj", "allahabad", "pry", "प्रयागराज", "इलाहाबाद"],
+    "lat": 25.44,
+    "lon": 81.85,
+    "cluster": "prayagraj"
+  },
+  "pratapgarh": {
+    "display": "Pratapgarh",
+    "aliases": ["pratapgarh", "pratapgadh", "प्रतापगढ़"],
+    "lat": 25.90,
+    "lon": 81.95,
+    "cluster": "prayagraj"
+  },
+  "kaushambi": {
+    "display": "Kaushambi",
+    "aliases": ["kaushambi", "kausambi", "कौशाम्बी"],
+    "lat": 25.53,
+    "lon": 81.38,
+    "cluster": "prayagraj"
+  },
+  "ayodhya": {
+    "display": "Ayodhya",
+    "aliases": ["ayodhya", "faizabad", "ayd", "अयोध्या", "फैजाबाद"],
+    "lat": 26.79,
+    "lon": 82.20,
+    "cluster": "ayodhya"
+  },
+  "gonda": {
+    "display": "Gonda",
+    "aliases": ["gonda", "गोंडा"],
+    "lat": 27.13,
+    "lon": 81.96,
+    "cluster": "ayodhya"
+  },
+  "basti": {
+    "display": "Basti",
+    "aliases": ["basti", "bst", "बस्ती"],
+    "lat": 26.81,
+    "lon": 82.76,
+    "cluster": "basti"
+  }
+}

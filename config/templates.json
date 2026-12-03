@@ -1,0 +1,142 @@
+{
+  "listing_readback": {
+    "hi": "{product} {pack_kg}kg, ₹{price}, {qty} बैग, {location}। सही है? हाँ / नहीं",
+    "hinglish": "{product} {pack_kg}kg, ₹{price}, {qty} bag, {location}. Sahi hai? Haan / Nahi",
+    "en": "{product} {pack_kg}kg, ₹{price}, {qty} bags, {location}. Confirm? Yes / No"
+  },
+  "listing_live": {
+    "hi": "{product} ₹{price} ({qty} बैग, {location}) रेट बोर्ड पर लाइव हो गया।",
+    "hinglish": "{product} ₹{price} ({qty} bag, {location}) board par live ho gaya.",
+    "en": "{product} ₹{price} ({qty} bags, {location}) is now live on the rate board."
+  },
+  "update_readback": {
+    "hi": "अपडेट: {product} {pack_kg}kg, ₹{price}, {qty} बैग, {location}। सही है? हाँ / नहीं",
+    "hinglish": "Update: {product} {pack_kg}kg, ₹{price}, {qty} bag, {location}. Sahi hai? Haan / Nahi",
+    "en": "Update: {product} {pack_kg}kg, ₹{price}, {qty} bags, {location}. Confirm? Yes / No"
+  },
+  "update_live": {
+    "hi": "{product} अपडेट हो गया: ₹{price}, {qty} बैग ({location})।",
+    "hinglish": "{product} update ho gaya: ₹{price}, {qty} bag ({location}).",
+    "en": "{product} updated: ₹{price}, {qty} bags ({location})."
+  },
+  "removed": {
+    "hi": "{product} रेट बोर्ड से हटा दिया गया है।",
+    "hinglish": "{product} board se hata diya gaya hai.",
+    "en": "{product} has been removed from the rate board."
+  },
+  "ask_missing_price": {
+    "hi": "{product} का प्रति बैग रेट (₹) क्या है?",
+    "hinglish": "{product} ka rate per bag (₹) kya hai?",
+    "en": "What is the price per bag (₹) for {product}?"
+  },
+  "ask_missing_qty": {
+    "hi": "{product} के कितने बैग हैं?",
+    "hinglish": "{product} ke kitne bag hain?",
+    "en": "How many bags of {product}?"
+  },
+  "ask_missing_product": {
+    "hi": "कौन सा खाद? (DAP, Urea, MOP, SSP, NPK)",
+    "hinglish": "Kaun sa product? (DAP, Urea, MOP, SSP, NPK)",
+    "en": "Which product? (DAP, Urea, MOP, SSP, NPK)"
+  },
+  "ask_missing_location": {
+    "hi": "आप किस जिले से हैं?",
+    "hinglish": "Aapka district/location kya hai?",
+    "en": "Which district are you in?"
+  },
+  "ask_which_product": {
+    "hi": "आपके पास {products} हैं। किस प्रोडक्ट पर काम करना है?",
+    "hinglish": "Aapke paas {products} hain. Kis product ke liye?",
+    "en": "You have {products}. Which product do you mean?"
+  },
+  "outlier_warning": {
+    "hi": "{product} ₹{price} क्लस्टर औसत (~₹{median}) से काफी अलग है। पक्का? हाँ / नहीं",
+    "hinglish": "{product} ₹{price} cluster median (~₹{median}) se kaafi alag hai. Pakka? Haan / Nahi",
+    "en": "{product} at ₹{price} is far from the cluster median (~₹{median}). Confirm? Yes / No"
+  },
+  "top_matches": {
+    "hi": "{product} ({qty} बैग) के टॉप विकल्प:\n{options}",
+    "hinglish": "{product} ({qty} bag) ke best options:\n{options}",
+    "en": "Top options for {product} ({qty} bags):\n{options}"
+  },
+  "split_plan": {
+    "hi": "एक विक्रेता के पास पूरे {qty} बैग नहीं हैं। स्प्लिट प्लान (कुल ₹{total}, औसत ₹{blended}/बैग):\n{legs}",
+    "hinglish": "Ek vendor ke paas {qty} bag nahi hain. Split plan (total ₹{total}, avg ₹{blended}/bag):\n{legs}",
+    "en": "No single vendor has {qty} bags. Split plan (total ₹{total}, avg ₹{blended}/bag):\n{legs}"
+  },
+  "no_match_nearest_cluster": {
+    "hi": "{cluster} में {product} उपलब्ध नहीं है। नजदीकी {nearest_cluster}: {best_option}",
+    "hinglish": "{cluster} me {product} nahi hai. Nazdeeki {nearest_cluster}: {best_option}",
+    "en": "No {product} in {cluster}. Nearest {nearest_cluster}: {best_option}"
+  },
+  "partial_cover": {
+    "hi": "{cluster} में केवल {available} बैग हैं ({shortfall} कम)। नजदीकी {nearest_cluster}: {nearest_hint}",
+    "hinglish": "{cluster} me sirf {available} bag hain ({shortfall} kam). Nazdeeki {nearest_cluster}: {nearest_hint}",
+    "en": "Only {available} bags in {cluster} ({shortfall} short). Nearest {nearest_cluster}: {nearest_hint}"
+  },
+  "pick_prompt": {
+    "hi": "चुनने के लिए नंबर (1/2/3) या 'स्प्लिट ठीक है' लिखें।",
+    "hinglish": "Pick karne ke liye number (1/2/3) ya 'split theek hai' likhein.",
+    "en": "Reply with option number (1/2/3) or 'confirm split' to book."
+  },
+  "deal_confirmed_buyer": {
+    "hi": "डील पक्की! {product} {qty} बैग, कुल ₹{total}। विक्रेता: {vendor_details}",
+    "hinglish": "Deal pakki! {product} {qty} bag, total ₹{total}. Vendor: {vendor_details}",
+    "en": "Deal confirmed! {product} {qty} bags, total ₹{total}. Vendor: {vendor_details}"
+  },
+  "deal_notice_vendor": {
+    "hi": "नया ऑर्डर: {buyer_name} ({buyer_location}) ने {product} के {qty} बैग ₹{price}/बैग पर लिए। बचा स्टॉक: {remaining}।",
+    "hinglish": "Naya order: {buyer_name} ({buyer_location}) ne {product} {qty} bag ₹{price}/bag par liye. Bacha stock: {remaining}.",
+    "en": "New order: {buyer_name} ({buyer_location}) bought {qty} bags of {product} at ₹{price}/bag. Stock left: {remaining}."
+  },
+  "price_check_result": {
+    "hi": "{cluster} में {product}: न्यूनतम ₹{min_p}, औसत ₹{median_p}, अधिकतम ₹{max_p} ({count} लिस्टिंग)।",
+    "hinglish": "{cluster} me {product}: min ₹{min_p}, median ₹{median_p}, max ₹{max_p} ({count} listings).",
+    "en": "{product} in {cluster}: min ₹{min_p}, median ₹{median_p}, max ₹{max_p} ({count} listings)."
+  },
+  "expired_reminder": {
+    "hi": "रिमाइंडर: आपका {product} (₹{price}, {qty} बैग) 48 घंटे पुराना है। अपडेट या रिमूव करें।",
+    "hinglish": "Reminder: aapka {product} (₹{price}, {qty} bag) 48h purana hai. Update ya remove karein.",
+    "en": "Reminder: your {product} listing (₹{price}, {qty} bags) is 48h old. Please update or remove."
+  },
+  "confirm_expired": {
+    "hi": "कन्फर्मेशन समय समाप्त हो गया। कृपया संदेश फिर से भेजें।",
+    "hinglish": "Confirmation time khatam ho gaya. Kripya message dobara bhejein.",
+    "en": "Confirmation expired. Please send your request again."
+  },
+  "nothing_pending": {
+    "hi": "अभी कोई पेंडिंग सवाल नहीं है। आप नया रेट या ऑर्डर लिख सकते हैं।",
+    "hinglish": "Abhi koi pending sawaal nahi hai. Aap listing ya order bhej sakte hain.",
+    "en": "Nothing is pending right now. Send a listing, update, or buy request."
+  },
+  "unknown_message": {
+    "hi": "समझ नहीं आया। उदाहरण: 'DAP 1350 me 200 bag hai, Barabanki' या 'urea 250 bag chahiye Lucknow'।",
+    "hinglish": "Samajh nahi aaya. Example: 'DAP 1350 me 200 bag hai, Barabanki' ya 'urea 250 bag chahiye Lucknow'.",
+    "en": "Sorry, I didn't catch that. Try: 'DAP 1350 me 200 bag hai, Barabanki' or 'need 250 bags urea Lucknow'."
+  },
+  "unknown_product": {
+    "hi": "यह प्रोडक्ट सपोर्टेड नहीं है। उपलब्ध: {supported}।",
+    "hinglish": "Ye product supported nahi hai. Supported: {supported}.",
+    "en": "Unsupported product. Supported products: {supported}."
+  },
+  "unknown_location": {
+    "hi": "जिला समझ नहीं आया। कृपया यूपी का सही जिला नाम लिखें (जैसे Lucknow, Barabanki)।",
+    "hinglish": "District samajh nahi aaya. Kripya UP ka district naam likhein (jaise Lucknow, Barabanki).",
+    "en": "District not recognized. Please enter a supported UP district (e.g., Lucknow, Barabanki)."
+  },
+  "sold_out_rematch": {
+    "hi": "चुना गया स्टॉक अभी बदल गया/बिक गया। नए विकल्प देखें:\n{options}",
+    "hinglish": "Chuna gaya stock abhi bik gaya/badal gaya. Naye options:\n{options}",
+    "en": "That option just sold out or changed. Updated options:\n{options}"
+  },
+  "own_listing_blocked": {
+    "hi": "आप अपनी ही लिस्टिंग नहीं खरीद सकते।",
+    "hinglish": "Aap apni khud ki listing nahi kharid sakte.",
+    "en": "You cannot buy from your own listing."
+  },
+  "rate_limited": {
+    "hi": "बहुत तेज़ संदेश आ रहे हैं। कृपया एक मिनट बाद प्रयास करें।",
+    "hinglish": "Bahut zyada messages aa rahe hain. Kripya 1 minute baad try karein.",
+    "en": "Too many messages. Please wait a minute and try again."
+  }
+}
