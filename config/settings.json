@@ -1,0 +1,15 @@
+{
+  "listing_expiry_hours": 72,
+  "reminder_hours": 48,
+  "pending_ttl_minutes": 10,
+  "reservation_ttl_minutes": 10,
+  "outlier_threshold": 0.20,
+  "min_outlier_peers": 3,
+  "max_price_per_bag": 50000,
+  "max_stock_bags": 100000,
+  "max_split_vendors": 3,
+  "weight_price": 0.50,
+  "weight_distance": 0.30,
+  "weight_stock": 0.20,
+  "rate_limit_per_min": 20
+}

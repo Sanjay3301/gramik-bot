@@ -138,5 +138,20 @@
     "hi": "बहुत तेज़ संदेश आ रहे हैं। कृपया एक मिनट बाद प्रयास करें।",
     "hinglish": "Bahut zyada messages aa rahe hain. Kripya 1 minute baad try karein.",
     "en": "Too many messages. Please wait a minute and try again."
+  },
+  "unauthorized_role": {
+    "hi": "यह कार्रवाई केवल पंजीकृत विक्रेता कर सकते हैं। आपका खाता खरीदार भूमिका में है।",
+    "hinglish": "Ye kaam sirf registered vendor kar sakte hain. Aapka account buyer role me hai.",
+    "en": "Only registered vendor accounts can post, update, or remove listings."
+  },
+  "unknown_pack_size": {
+    "hi": "बैग वज़न तय करने के लिए कृपया प्रोडक्ट का नाम बताएं ({supported})।",
+    "hinglish": "Bag weight confirm karne ke liye product ka naam batayein ({supported}).",
+    "en": "Please specify the product ({supported}) so we can use the exact package size."
+  },
+  "fractional_clarify": {
+    "hi": "{product} ({pack_kg}kg/बैग) के लिए पूरे बैग की संख्या लिखें: {options}।",
+    "hinglish": "{product} ({pack_kg}kg/bag) ke hisab se poore bags likhein: {options}.",
+    "en": "For {product} ({pack_kg}kg/bag), please enter whole bags: {options}."
   }
 }

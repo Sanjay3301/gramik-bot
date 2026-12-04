@@ -122,7 +122,10 @@ def _score_candidates(
         price_score = 1.0 if max_p == min_p else 1.0 - (price - min_p) / (max_p - min_p)
         dist_score = 1.0 if max_d == 0.0 else 1.0 - (dist / max_d)
         stock_score = min(avail, requested_qty) / requested_qty
-        total = WEIGHT_PRICE * price_score + WEIGHT_DISTANCE * dist_score + WEIGHT_STOCK * stock_score
+        w_price = cfg.settings.weight_price
+        w_dist = cfg.settings.weight_distance
+        w_stock = cfg.settings.weight_stock
+        total = w_price * price_score + w_dist * dist_score + w_stock * stock_score
 
         tags: list[str] = []
         if price == min_p:
@@ -246,24 +249,15 @@ def _allocate_subset(
     )
 
 
-def split_plan(
-    conn: sqlite3.Connection,
-    req: MatchRequest,
+def _find_best_split(
+    cands: list[dict[str, Any]],
+    qty_bags: int,
+    buyer_district: str,
     cfg: AppConfig,
-    now: datetime | None = None,
 ) -> SplitPlan | None:
-    """Find the cheapest combination of up to 3 vendors that covers req.qty_bags."""
-    if req.qty_bags <= 0:
-        raise ValueError("Requested quantity must be > 0")
-    district = _resolve_buyer_district(conn, req)
-    if not district or district not in cfg.locations:
+    """Find cheapest subset combination covering qty_bags within max_split_vendors."""
+    if sum(int(c["available_bags"]) for c in cands) < qty_bags:
         return None
-    cluster = cluster_of(district, cfg)
-    cands, _ = _fetch_filtered_candidates(conn, cluster, req, now)
-    if sum(int(c["available_bags"]) for c in cands) < req.qty_bags:
-        return None
-
-    # Combine top-10 cheapest and top-5 largest candidates so high-volume vendors are never pruned.
     by_price = sorted(
         cands,
         key=lambda c: (int(c["price_per_bag"]), -int(c["available_bags"]), str(c["created_at"]), int(c["listing_id"])),
@@ -280,11 +274,12 @@ def split_plan(
             seen_ids.add(lid)
             ranked.append(c)
     best: SplitPlan | None = None
-    for size in range(2, min(MAX_SPLIT_VENDORS, len(ranked)) + 1):
+    max_split = cfg.settings.max_split_vendors
+    for size in range(2, min(max_split, len(ranked)) + 1):
         for combo in itertools.combinations(ranked, size):
-            if sum(int(c["available_bags"]) for c in combo) < req.qty_bags:
+            if sum(int(c["available_bags"]) for c in combo) < qty_bags:
                 continue
-            plan = _allocate_subset(combo, req.qty_bags, district, cfg)
+            plan = _allocate_subset(combo, qty_bags, buyer_district, cfg)
             if plan is None:
                 continue
             if best is None or (plan.total_amount, len(plan.legs), sum(l.distance_km for l in plan.legs)) < (
@@ -296,6 +291,23 @@ def split_plan(
     return best
 
 
+def split_plan(
+    conn: sqlite3.Connection,
+    req: MatchRequest,
+    cfg: AppConfig,
+    now: datetime | None = None,
+) -> SplitPlan | None:
+    """Find the cheapest combination of up to max_split_vendors that covers req.qty_bags."""
+    if req.qty_bags <= 0:
+        raise ValueError("Requested quantity must be > 0")
+    district = _resolve_buyer_district(conn, req)
+    if not district or district not in cfg.locations:
+        return None
+    cluster = cluster_of(district, cfg)
+    cands, _ = _fetch_filtered_candidates(conn, cluster, req, now)
+    return _find_best_split(cands, req.qty_bags, district, cfg)
+
+
 def _nearest_cluster_best(
     conn: sqlite3.Connection,
     cluster: str,
@@ -303,8 +315,8 @@ def _nearest_cluster_best(
     buyer_district: str,
     cfg: AppConfig,
     now: datetime | None,
-) -> tuple[str | None, MatchOption | None, str | None]:
-    """Walk nearest clusters in distance order until one has matching stock."""
+) -> tuple[str | None, MatchOption | None, SplitPlan | None, str | None]:
+    """Walk nearest clusters in distance order, checking single-vendor then within-cluster split."""
     drop_note: str | None = None
     for near_cluster in nearest_clusters(cluster, cfg):
         cands, note = _fetch_filtered_candidates(conn, near_cluster, req, now)
@@ -313,11 +325,16 @@ def _nearest_cluster_best(
         if not cands:
             continue
         full = [c for c in cands if int(c["available_bags"]) >= req.qty_bags]
-        pool = full if full else cands
-        scored = _score_candidates(pool, req.qty_bags, buyer_district, cfg)
+        if full:
+            scored = _score_candidates(full, req.qty_bags, buyer_district, cfg)
+            return near_cluster, scored[0], None, drop_note
+        near_split = _find_best_split(cands, req.qty_bags, buyer_district, cfg)
+        scored = _score_candidates(cands, req.qty_bags, buyer_district, cfg)
+        if near_split is not None:
+            return near_cluster, (scored[0] if scored else None), near_split, drop_note
         if scored:
-            return near_cluster, scored[0], drop_note
-    return None, None, drop_note
+            return near_cluster, scored[0], None, drop_note
+    return None, None, None, drop_note
 
 
 def partial_cover(
@@ -345,7 +362,7 @@ def partial_cover(
             str(c["created_at"]),
             int(c["listing_id"]),
         ),
-    )[:MAX_SPLIT_VENDORS]
+    )[: cfg.settings.max_split_vendors]
     legs: list[SplitLeg] = []
     avail_sum = 0
     for c in ordered:
@@ -367,7 +384,7 @@ def partial_cover(
         avail_sum += take
 
     shortfall = max(0, req.qty_bags - avail_sum)
-    near_cluster, near_best, _ = _nearest_cluster_best(conn, cluster, req, district, cfg, now)
+    near_cluster, near_best, _, _ = _nearest_cluster_best(conn, cluster, req, district, cfg, now)
     return PartialCover(
         cluster=cluster,
         available_bags=avail_sum,
@@ -405,12 +422,13 @@ def match_request(
         part = partial_cover(conn, req, cfg, now=now)
         return MatchOutcome(kind="partial_cover", partial=part, cluster=cluster)
 
-    near_cluster, near_best, near_note = _nearest_cluster_best(conn, cluster, req, district, cfg, now)
+    near_cluster, near_best, near_split, near_note = _nearest_cluster_best(conn, cluster, req, district, cfg, now)
     note = drop_note or near_note
-    if near_cluster and near_best:
+    if near_cluster and (near_best or near_split):
         return MatchOutcome(
             kind="nearest_cluster",
-            options=[near_best],
+            options=[near_best] if near_best else [],
+            split=near_split,
             cluster=cluster,
             nearest_cluster=near_cluster,
             note=note,

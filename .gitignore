@@ -25,3 +25,20 @@ build/
 Thumbs.db
 .vscode/
 .idea/
+
+# Secrets, API keys, personal env & Streamlit credentials
+.env
+.env.*
+*.key
+*.pem
+*.secret
+*secrets*.toml
+*credentials*.toml
+.streamlit/
+
+# Logs & temporary files
+*.log
+*.tmp
+*.bak
+tmp/
+temp/

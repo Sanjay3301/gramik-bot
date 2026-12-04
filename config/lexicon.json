@@ -7,20 +7,25 @@
     ],
     "buy": [
       "chahiye", "chahie", "chiye", "chaiye", "chye", "lena hai", "leni hai", "need", "want",
-      "buy", "order", "kharidna", "चाहिए", "लेना", "लेना है", "लेनी है"
+      "buy", "order", "kharidna", "kharidna hai", "khareedna", "arrange", "require", "mangwa",
+      "चाहिए", "लेना", "लेना है", "लेनी है", "मंगवा", "खरीदना", "खरीदना है", "खरीदनी है"
     ],
     "price_check": [
-      "rate kya", "bhav", "bhaav", "price kya", "kitne ka",
+      "rate kya", "bhav", "bhaav", "daam", "dam", "price kya", "kitne ka",
       "kya rate", "what is the rate", "rate?", "price batao", "rate batao",
-      "price bata", "rate bata", "भाव", "रेट क्या"
+      "price bata", "rate bata", "bhav batao", "bhav bata", "sabse sasta", "cheapest",
+      "भाव", "कीमत", "रेट क्या", "किस रेट", "क्या रेट"
     ],
     "remove": [
-      "hata do", "hata de", "band", "khatam", "sold out",
-      "nahi hai", "nhi hai", "remove", "delete", "हटा", "खत्म"
+      "hata do", "hata de", "band", "closed", "close", "khatam", "out of stock", "sold out",
+      "nahi hai", "nhi hai", "remove", "delete", "withdraw", "inactive", "हटा", "खत्म", "बंद", "नहीं है", "नही है"
     ],
     "update": [
-      "ab", "badal", "update", "change", "kar do", "ho gaya",
-      "naya rate", "new rate", "अब", "बदल", "नया रेट", "कर दो", "हो गया"
+      "ab", "badal", "badalna", "badha do", "kam kar do", "kam krdo", "kam kardo", "ghata do",
+      "update", "change", "revised", "kar do", "krdo", "kr do", "kardo",
+      "krna", "karna", "krna hai", "karna hai", "price change", "rate change", "bhav change",
+      "stock change", "ho gaya", "naya rate", "new rate",
+      "अब", "बदल", "बदलना है", "बढ़ा दो", "कम कर दो", "घटा दो", "नया रेट", "कर दो", "करना है", "हो गया", "अपडेट"
     ]
   },
   "number_words": {
@@ -46,16 +51,18 @@
   },
   "price_markers": [
     "me", "mein", "mai", "में", "rate", "rs", "rupay", "rupaye",
-    "₹", "@", "per bag", "/bag", "/kg", "per kg"
+    "₹", "@", "per bag", "/bag", "/kg", "per kg", "/quintal", "per quintal", "/qtl", "per qtl"
   ],
   "yes": [
-    "haan", "han", "ha", "haa", "yes", "y", "ok", "okay",
-    "sahi", "theek", "ji", "हाँ", "हां", "सही", "ठीक"
+    "haan", "han", "ha", "haa", "yes", "y", "ok", "okay", "confirm",
+    "sahi", "theek", "bilkul", "manzoor", "ji haan", "haan ji", "हाँ", "हां", "सही", "ठीक", "पक्का", "बिल्कुल", "मंजूर", "कन्फर्म", "जी बिल्कुल"
   ],
   "no": [
-    "nahi", "nhi", "no", "n", "galat", "cancel", "नहीं", "गलत"
+    "nahi", "nhi", "no", "n", "galat", "cancel", "drop it", "rehne do", "rehne de", "chhod do", "mat karo",
+    "रद्द", "नहीं", "गलत", "छोड़ दो", "रहने दो"
   ],
   "stopwords": [
-    "hello", "hi", "namaste", "kya haal", "thanks", "dhanyavad", "good morning", "good evening"
+    "hello", "hi", "hey", "hlo", "namaste", "kya haal", "kaise ho", "thanks", "thank you",
+    "shukriya", "dhanyavad", "good morning", "good evening", "bye", "goodbye", "alvida"
   ]
 }

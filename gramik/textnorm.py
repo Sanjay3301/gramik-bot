@@ -70,7 +70,11 @@ STANDALONE_NUMBER_WORDS: dict[str, int] = {
 
 # Hindi verbs where "do" means "give/do" (e.g. "hata do", "kar do"), NOT the number 2.
 DO_VERB_PREFIXES: frozenset[str] = frozenset(
-    {"hata", "kar", "bhej", "de", "rakh", "badal", "bata", "dikha", "nikal", "chal", "bech", "le"}
+    {
+        "hata", "kar", "kr", "bhej", "bhejwa", "bhijwa", "karwa", "dilwa", "mangwa", "pahunchwa",
+        "lagwa", "katwa", "de", "rakh", "badal", "bata", "dikha", "nikal", "chal", "bech",
+        "le", "rehne", "chhod", "change", "update", "book", "pause", "lock", "cancel", "drop",
+    }
 )
 DO_ENGLISH_NEXT: frozenset[str] = frozenset({"you", "we", "they", "i", "not", "it", "this", "that"})
 
@@ -107,16 +111,24 @@ UNIT_WORDS: frozenset[str] = frozenset(
         "बैग",
         "बोरा",
         "kg",
+        "kgs",
         "kilo",
+        "kilos",
         "किलो",
         "quintal",
+        "quintals",
         "qtl",
+        "qtls",
         "क्विंटल",
         "ton",
+        "tons",
         "tonne",
+        "tonnes",
         "टन",
         "/kg",
         "/bag",
+        "/quintal",
+        "/qtl",
     }
 )
 
@@ -177,8 +189,8 @@ def _normalize_ranges_and_approx(text: str, notes: list[str]) -> str:
     # Expand 3-part NPK grades like "12-32-16" to "12 32 16" before 2-part range matching.
     text = re.sub(r"(\d+)-(\d+)-(\d+)", r"\1 \2 \3", text)
 
-    # Match two-number ranges like "200-250", leaving negative numbers like "-50" intact.
-    range_pat = re.compile(r"(?<![\d-])(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)(?![\d-])")
+    # Match two-number ranges like "200-250" or "1350 ya 1400", leaving negative numbers like "-50" intact.
+    range_pat = re.compile(r"(?<![\d-])(\d+(?:\.\d+)?)\s*(?:-|ya|or|या)\s*(\d+(?:\.\d+)?)(?![\d-])")
 
     def _replace_range(match: re.Match[str]) -> str:
         low = float(match.group(1))
@@ -215,9 +227,9 @@ def _normalize_multipliers_and_words(text: str) -> str:
         text = pat.sub(str(value), text)
 
     # Separate digits attached to known unit words (e.g. "50kg" -> "50 kg", "200bag" -> "200 bag").
-    text = re.sub(r"/\s*(kg|kilo|bag)\b", r"/\1", text)
-    text = re.sub(r"(\d+(?:\.\d+)?)(bag|bags|bori|bora|katta|kg|kilo|qtl|quintal|ton|tonne)\b", r"\1 \2", text)
-    text = re.sub(r"(\d+(?:\.\d+)?)\s*(/kg|/bag)\b", r"\1 \2", text)
+    text = re.sub(r"/\s*(kg|kilo|bag|quintal|qtl)\b", r"/\1", text)
+    text = re.sub(r"(\d+(?:\.\d+)?)(bag|bags|bori|bora|katta|kg|kgs|kilo|kilos|qtl|qtls|quintal|quintals|ton|tons|tonne|tonnes)\b", r"\1 \2", text)
+    text = re.sub(r"(\d+(?:\.\d+)?)\s*(/kg|/bag|/quintal|/qtl)\b", r"\1 \2", text)
     text = re.sub(r"(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)", r"\1 * \2", text)
 
     # Convert standalone number words (not "do" when used as a Hindi verb or English auxiliary).
@@ -257,7 +269,7 @@ def tokenize_with_units(text: str) -> list[str]:
     while i < len(raw_tokens):
         cur = raw_tokens[i]
         is_num = bool(re.fullmatch(r"-?\d+(?:\.\d+)?", cur))
-        if is_num and i + 2 < len(raw_tokens) and raw_tokens[i + 1] == "per" and raw_tokens[i + 2] in {"bag", "kg", "kilo"}:
+        if is_num and i + 2 < len(raw_tokens) and raw_tokens[i + 1] == "per" and raw_tokens[i + 2] in {"bag", "kg", "kilo", "quintal", "qtl"}:
             paired.append(f"{cur} per {raw_tokens[i + 2]}")
             i += 3
             continue

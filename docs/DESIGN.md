@@ -32,18 +32,18 @@
 
 | Module | Responsibility |
 | --- | --- |
-| `config.py` | Load and strictly validate the 5 JSON files in `config/`; normalize aliases and fail loudly on collisions or missing clusters. |
-| `db.py` | SQLite connection setup (`WAL`/busy timeout/FKs), schema initialization, user CRUD, and `events` audit logging. |
+| `config.py` | Load and strictly validate the JSON files in `config/` (`products`, `locations`, `clusters`, `lexicon`, `templates`, and optional `settings.json`); fail loudly on collisions or invalid settings. |
+| `db.py` | SQLite connection setup (busy timeout/FKs), schema initialization, user CRUD, and `events` audit logging. |
 | `models.py` | Canonical `ParsedMessage` and `ParsedItem` dataclasses shared between parser, chat, board, and matcher. |
 | `textnorm.py` | Unicode NFKC cleanup, Devanagari digits, Hindi number words (`dedh sau`, `1.2k`, `13.5 sau`), range lower-bounding, and unit-paired tokenization. |
 | `lang.py` | Majority-rule reply language detection (`hi`, `hinglish`, `en`). |
 | `parser.py` | Field extractors (`find_products`, `find_location`, `find_quantity`, `find_price`, `disambiguate_numbers`), segment splitting, and intent tie-breaking. |
 | `geo.py` | Great-circle `haversine_km`, district-to-cluster mapping, and hub-to-hub `nearest_clusters`. |
-| `board.py` | Rate-board lifecycle: pending confirmation (10m), active expiry (72h), 48h reminders, >20% median outlier flagging, 10m reservation holds, and atomic `confirm_deal`. |
-| `matcher.py` | Neutral 50/30/20 scoring, deterministic tie-breaks, top-3 single options, cheapest `<=3`-vendor split plan, partial cover, and nearest-cluster fallback. |
+| `board.py` | Rate-board lifecycle: vendor identity/ownership validation, configurable pending TTL (10m), active expiry (72h), 48h reminders, >20% median outlier flagging, 10m reservation holds, and idempotent atomic `confirm_deal`. |
+| `matcher.py` | Neutral configurable 50/30/20 scoring, deterministic tie-breaks, top-3 single options, cheapest `<=3`-vendor split plan (configurable), partial cover, and nearest-cluster fallback. |
 | `templates.py` | Multilingual template rendering (`hi`, `hinglish`, `en`) capped at 3 lines and anonymous option formatting. |
 | `suggest.py` | Optional non-binding cluster median hint (>5% and <=20% diff, `>=3` peers, never leaks peer names or prices). |
-| `chat.py` | 7-state conversational machine stored in `sessions`, idempotency (`processed_messages`), rate limiting, and offline vendor notice queueing. |
+| `chat.py` | Conversational state machine stored in `sessions` (`10m` TTL), idempotency (`processed_messages`), rate limiting, `handle_message_with_trace()` safe diagnostics, and offline vendor notice queueing. |
 
 ## SQLite Schema Summary
 

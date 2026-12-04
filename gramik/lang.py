@@ -17,6 +17,10 @@ HINGLISH_MARKERS: frozenset[str] = frozenset(
         "bori", "bora", "katta", "kattey", "namaste", "dhanyavad", "khad", "khaad",
         "kitne", "ke", "ka", "ki", "se", "ho", "gaya", "hisab", "bhej", "bhi",
         "dedh", "dhai", "sawa", "sau", "hazaar", "hazar",
+        "mujhe", "mere", "mera", "meri", "apna", "apne", "krna", "karna", "krni", "karni",
+        "krdo", "kardo", "badalna", "rakhna", "wala", "wale", "wali", "abhi", "bhai", "bhaiya", "ji",
+        "kaise", "kaun", "tum", "dikhao", "batao", "shukriya", "rehne", "dobara", "sabse",
+        "sasta", "paas", "kam", "badha", "badhao", "aaye", "gaye", "karu", "karo", "haal",
     }
 )
 

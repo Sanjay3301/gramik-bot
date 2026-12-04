@@ -62,8 +62,13 @@ CREATE TABLE IF NOT EXISTS deals (
     total_bags INTEGER NOT NULL CHECK (total_bags > 0),
     total_amount INTEGER NOT NULL CHECK (total_amount > 0),
     created_at TEXT NOT NULL,
+    idempotency_key TEXT,
     FOREIGN KEY (buyer_id) REFERENCES users(user_id)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_deals_idempotency
+    ON deals(idempotency_key)
+    WHERE idempotency_key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS deal_items (
     deal_id INTEGER NOT NULL,
@@ -120,6 +125,9 @@ def get_connection(db_path: Path | str | None = None) -> sqlite3.Connection:
 
 def init_db(conn: sqlite3.Connection) -> None:
     """Create tables and indexes idempotently without disturbing existing rows."""
+    cols = {str(r[1]) for r in conn.execute("PRAGMA table_info(deals)").fetchall()}
+    if cols and "idempotency_key" not in cols:
+        conn.execute("ALTER TABLE deals ADD COLUMN idempotency_key TEXT")
     conn.executescript(SCHEMA_SQL)
     conn.commit()
 

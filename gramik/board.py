@@ -26,6 +26,10 @@ class BoardError(ValueError):
     """Base error for rejected board operations (invalid values, missing district, etc.)."""
 
 
+class UnauthorizedVendorError(BoardError):
+    """Raised when vendor identity is missing, unknown, lacks vendor role, or lacks ownership."""
+
+
 class ConfirmExpiredError(BoardError):
     """Raised when a vendor tries to confirm after the 10-minute pending window."""
 
@@ -52,17 +56,106 @@ class ListingResult:
     median_price: float | None = None
 
 
+@dataclass(frozen=True)
+class VendorValidationResult:
+    """Structured outcome for vendor identity and authorization validation."""
+
+    ok: bool
+    status: str
+    vendor_id: str | None = None
+    vendor_name: str | None = None
+    role: str | None = None
+    duplicate_name_count: int = 0
+    reason: str = ""
+
+
+def validate_vendor_identity(
+    conn: sqlite3.Connection,
+    vendor_id: str | None,
+    *,
+    action: str = "listing",
+    listing_id: int | None = None,
+    claimed_name: str | None = None,
+) -> VendorValidationResult:
+    """Validate actor vendor_id, role authorization, name consistency, and listing ownership."""
+    if not vendor_id or not str(vendor_id).strip():
+        return VendorValidationResult(ok=False, status="missing_vendor", reason="Vendor identity is missing")
+    vid = str(vendor_id).strip()
+    row = conn.execute("SELECT user_id, name, role FROM users WHERE user_id = ?", (vid,)).fetchone()
+    if row is None:
+        return VendorValidationResult(ok=False, status="unknown_vendor", vendor_id=vid, reason=f"Unknown vendor_id '{vid}'")
+
+    name = str(row["name"])
+    role = str(row["role"])
+    dup_count = int(conn.execute("SELECT COUNT(*) AS c FROM users WHERE LOWER(name) = LOWER(?)", (name,)).fetchone()["c"])
+
+    if claimed_name is not None and claimed_name.strip().lower() != name.lower():
+        return VendorValidationResult(
+            ok=False,
+            status="incorrect_vendor",
+            vendor_id=vid,
+            vendor_name=name,
+            role=role,
+            duplicate_name_count=dup_count,
+            reason=f"Vendor identity mismatch: expected '{name}', got '{claimed_name}'",
+        )
+    if action in ("listing", "update", "remove") and role not in ("vendor", "both"):
+        return VendorValidationResult(
+            ok=False,
+            status="unauthorized_role",
+            vendor_id=vid,
+            vendor_name=name,
+            role=role,
+            duplicate_name_count=dup_count,
+            reason=f"User '{vid}' has role '{role}', not authorized for {action}",
+        )
+    if listing_id is not None:
+        lrow = conn.execute("SELECT vendor_id FROM listings WHERE listing_id = ?", (listing_id,)).fetchone()
+        if lrow is None:
+            return VendorValidationResult(
+                ok=False,
+                status="listing_not_found",
+                vendor_id=vid,
+                vendor_name=name,
+                role=role,
+                duplicate_name_count=dup_count,
+                reason=f"Listing {listing_id} not found",
+            )
+        if str(lrow["vendor_id"]) != vid:
+            return VendorValidationResult(
+                ok=False,
+                status="unauthorized_owner",
+                vendor_id=vid,
+                vendor_name=name,
+                role=role,
+                duplicate_name_count=dup_count,
+                reason=f"Vendor '{vid}' cannot modify listing {listing_id} owned by '{lrow['vendor_id']}'",
+            )
+    status = "valid_duplicate_name" if dup_count > 1 else "valid"
+    return VendorValidationResult(
+        ok=True,
+        status=status,
+        vendor_id=vid,
+        vendor_name=name,
+        role=role,
+        duplicate_name_count=dup_count,
+        reason="ok" if dup_count <= 1 else "Multiple users share this display name; resolved by user_id",
+    )
+
+
 def _resolve_now(now: datetime | None) -> datetime:
     """Normalize optional simulated clock timestamp to UTC datetime."""
     dt = now if now is not None else datetime.now(timezone.utc)
     return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
 
 
-def _validate_bounds(price_per_bag: int | None, stock_bags: int | None) -> None:
+def _validate_bounds(price_per_bag: int | None, stock_bags: int | None, cfg: AppConfig | None = None) -> None:
     """Reject non-positive prices, negative stock, or absurdly large values before DB writes."""
-    if price_per_bag is not None and (price_per_bag <= 0 or price_per_bag > MAX_PRICE_PER_BAG):
+    max_price = cfg.settings.max_price_per_bag if cfg else MAX_PRICE_PER_BAG
+    max_stock = cfg.settings.max_stock_bags if cfg else MAX_STOCK_BAGS
+    if price_per_bag is not None and (price_per_bag <= 0 or price_per_bag > max_price):
         raise BoardError(f"Invalid price_per_bag: {price_per_bag}")
-    if stock_bags is not None and (stock_bags < 0 or stock_bags > MAX_STOCK_BAGS):
+    if stock_bags is not None and (stock_bags < 0 or stock_bags > max_stock):
         raise BoardError(f"Invalid stock_bags: {stock_bags}")
 
 
@@ -94,20 +187,22 @@ def compute_outlier(
     cfg: AppConfig,
     now: datetime | None = None,
 ) -> tuple[bool, float | None]:
-    """Flag price if >20% away from cluster median (or nearest cluster when <3 peers)."""
+    """Flag price if deviation > configured threshold from cluster median (or nearest cluster when peers < min)."""
     now_iso = utc_now_iso(_resolve_now(now))
     peer_prices = _cluster_median(conn, cluster, product, vendor_id, now_iso)
-    if len(peer_prices) >= MIN_OUTLIER_PEERS:
+    threshold = cfg.settings.outlier_threshold
+    min_peers = cfg.settings.min_outlier_peers
+    if len(peer_prices) >= min_peers:
         med = float(statistics.median(peer_prices))
-        return abs(price_per_bag - med) / med > OUTLIER_THRESHOLD, med
+        return abs(price_per_bag - med) / med > threshold, med
 
-    # Fewer than 3 local peers: fall back to the immediate nearest cluster's median if it exists.
+    # Fewer than min_peers locally: fall back to the immediate nearest cluster's median if it exists.
     neighbors = nearest_clusters(cluster, cfg)
     if neighbors:
         near_prices = _cluster_median(conn, neighbors[0], product, vendor_id, now_iso)
         if near_prices:
             med = float(statistics.median(near_prices))
-            return abs(price_per_bag - med) / med > OUTLIER_THRESHOLD, med
+            return abs(price_per_bag - med) / med > threshold, med
     return False, None
 
 
@@ -142,14 +237,17 @@ def create_pending_listing(
     cfg: AppConfig,
     now: datetime | None = None,
 ) -> ListingResult:
-    """Create or update a pending_confirmation listing with a 10-minute confirmation window."""
+    """Create or update a pending_confirmation listing with a configurable confirmation window."""
+    auth = validate_vendor_identity(conn, vendor_id, action="listing")
+    if not auth.ok:
+        raise UnauthorizedVendorError(auth.reason)
     if product not in cfg.products:
         raise BoardError(f"Unsupported product '{product}'")
-    _validate_bounds(price_per_bag, stock_bags)
+    _validate_bounds(price_per_bag, stock_bags, cfg)
     cluster = cluster_of(district, cfg)
     dt = _resolve_now(now)
     now_iso = utc_now_iso(dt)
-    pending_exp = utc_now_iso(dt + timedelta(minutes=PENDING_TTL_MINUTES))
+    pending_exp = utc_now_iso(dt + timedelta(minutes=cfg.settings.pending_ttl_minutes))
     is_flagged, med = compute_outlier(conn, product, price_per_bag, cluster, vendor_id, cfg, dt)
 
     existing = conn.execute(
@@ -187,6 +285,7 @@ def confirm_listing(
     conn: sqlite3.Connection,
     listing_id: int,
     now: datetime | None = None,
+    cfg: AppConfig | None = None,
 ) -> ListingResult:
     """Confirm a pending listing into active status (idempotent if already active)."""
     dt = _resolve_now(now)
@@ -204,7 +303,8 @@ def confirm_listing(
         conn.commit()
         raise ConfirmExpiredError("Pending confirmation expired")
 
-    active_exp = utc_now_iso(dt + timedelta(hours=LISTING_EXPIRY_HOURS))
+    expiry_hours = cfg.settings.listing_expiry_hours if cfg else LISTING_EXPIRY_HOURS
+    active_exp = utc_now_iso(dt + timedelta(hours=expiry_hours))
     conn.execute(
         "UPDATE listings SET status = 'active', updated_at = ?, expires_at = ? WHERE listing_id = ?",
         (now_iso, active_exp, listing_id),
@@ -223,15 +323,19 @@ def apply_update(
     stock_bags: int | None = None,
     district: str | None = None,
     now: datetime | None = None,
+    target_listing_id: int | None = None,
 ) -> ListingResult:
     """Apply partial price/stock updates in place, reactivating sold_out or creating if missing."""
-    _validate_bounds(price_per_bag, stock_bags)
+    auth = validate_vendor_identity(conn, vendor_id, action="update", listing_id=target_listing_id)
+    if not auth.ok:
+        raise UnauthorizedVendorError(auth.reason)
+    _validate_bounds(price_per_bag, stock_bags, cfg)
     if price_per_bag is None and stock_bags is None:
         raise BoardError("Update requires at least price_per_bag or stock_bags")
 
     dt = _resolve_now(now)
     now_iso = utc_now_iso(dt)
-    active_exp = utc_now_iso(dt + timedelta(hours=LISTING_EXPIRY_HOURS))
+    active_exp = utc_now_iso(dt + timedelta(hours=cfg.settings.listing_expiry_hours))
 
     row = conn.execute(
         "SELECT * FROM listings WHERE vendor_id = ? AND product = ? AND status = 'active'",
@@ -275,8 +379,12 @@ def remove_listing(
     vendor_id: str,
     product: str | None = None,
     now: datetime | None = None,
+    target_listing_id: int | None = None,
 ) -> list[int]:
     """Remove a vendor's live listing for product (or sole active listing if product omitted)."""
+    auth = validate_vendor_identity(conn, vendor_id, action="remove", listing_id=target_listing_id)
+    if not auth.ok:
+        raise UnauthorizedVendorError(auth.reason)
     dt = _resolve_now(now)
     now_iso = utc_now_iso(dt)
     if product is None:
@@ -306,6 +414,9 @@ def remove_listing(
 
 def remove_all(conn: sqlite3.Connection, vendor_id: str, now: datetime | None = None) -> list[int]:
     """Remove all active and pending listings belonging to vendor_id."""
+    auth = validate_vendor_identity(conn, vendor_id, action="remove")
+    if not auth.ok:
+        raise UnauthorizedVendorError(auth.reason)
     dt = _resolve_now(now)
     now_iso = utc_now_iso(dt)
     rows = conn.execute(
@@ -339,11 +450,15 @@ def expire_old_listings(conn: sqlite3.Connection, now: datetime | None = None) -
     return expired_ids
 
 
-def get_reminder_candidates(conn: sqlite3.Connection, now: datetime | None = None) -> list[sqlite3.Row]:
-    """Return active listings at least 48h old (inclusive) that have not expired yet."""
+def get_reminder_candidates(
+    conn: sqlite3.Connection,
+    now: datetime | None = None,
+    reminder_hours: int = REMINDER_HOURS,
+) -> list[sqlite3.Row]:
+    """Return active listings at least reminder_hours old (inclusive) that have not expired yet."""
     dt = _resolve_now(now)
     expire_old_listings(conn, dt)
-    cutoff_iso = utc_now_iso(dt - timedelta(hours=REMINDER_HOURS))
+    cutoff_iso = utc_now_iso(dt - timedelta(hours=reminder_hours))
     now_iso = utc_now_iso(dt)
     return conn.execute(
         "SELECT * FROM listings WHERE status = 'active' AND updated_at <= ? AND expires_at > ?",
@@ -426,13 +541,14 @@ def reserve(
     buyer_id: str,
     bags: int,
     now: datetime | None = None,
+    ttl_minutes: int = RESERVATION_TTL_MINUTES,
 ) -> int:
-    """Place a 10-minute atomic reservation on available stock for a buyer."""
+    """Place an atomic reservation hold on available stock for a buyer."""
     if bags <= 0:
         raise BoardError("Reservation bags must be > 0")
     dt = _resolve_now(now)
     now_iso = utc_now_iso(dt)
-    res_exp = utc_now_iso(dt + timedelta(minutes=RESERVATION_TTL_MINUTES))
+    res_exp = utc_now_iso(dt + timedelta(minutes=ttl_minutes))
 
     # Serialize concurrent reservation attempts with BEGIN IMMEDIATE.
     if conn.in_transaction:
@@ -507,10 +623,13 @@ def confirm_deal(
     buyer_id: str,
     allocations: list[tuple[int, int]],
     now: datetime | None = None,
+    idempotency_key: str | None = None,
 ) -> int:
-    """Confirm a deal across 1-3 vendor allocations in ONE atomic transaction."""
+    """Confirm a deal across allocations in ONE atomic transaction (idempotent if key repeated)."""
     if not allocations:
         raise BoardError("No allocations provided for deal")
+    if not buyer_id or not str(buyer_id).strip():
+        raise BoardError("buyer_id is required")
     dt = _resolve_now(now)
     now_iso = utc_now_iso(dt)
 
@@ -518,22 +637,32 @@ def confirm_deal(
         conn.commit()
     conn.execute("BEGIN IMMEDIATE")
     try:
+        if idempotency_key is not None:
+            existing = conn.execute(
+                "SELECT deal_id FROM deals WHERE idempotency_key = ?",
+                (idempotency_key,),
+            ).fetchone()
+            if existing is not None:
+                conn.rollback()
+                return int(existing["deal_id"])
         conn.execute("UPDATE reservations SET status = 'expired' WHERE status = 'active' AND expires_at <= ?", (now_iso,))
         product_name, total_bags, total_amount, verified = _verify_deal_allocations(
             conn, buyer_id, allocations, now_iso
         )
         cur = conn.execute(
-            "INSERT INTO deals (buyer_id, product, total_bags, total_amount, created_at) VALUES (?, ?, ?, ?, ?)",
-            (buyer_id, product_name, total_bags, total_amount, now_iso),
+            "INSERT INTO deals (buyer_id, product, total_bags, total_amount, created_at, idempotency_key) VALUES (?, ?, ?, ?, ?, ?)",
+            (buyer_id, product_name, total_bags, total_amount, now_iso, idempotency_key),
         )
         deal_id = int(cur.lastrowid)
 
         for listing_id, vendor_id, bags, price, new_stock in verified:
             new_status = "sold_out" if new_stock == 0 else "active"
-            conn.execute(
-                "UPDATE listings SET stock_bags = ?, status = ?, updated_at = ? WHERE listing_id = ?",
-                (new_stock, new_status, now_iso, listing_id),
+            upd = conn.execute(
+                "UPDATE listings SET stock_bags = ?, status = ?, updated_at = ? WHERE listing_id = ? AND status = 'active' AND stock_bags >= ?",
+                (new_stock, new_status, now_iso, listing_id, bags),
             )
+            if upd.rowcount != 1:
+                raise DealRematchError(f"Concurrent stock update on listing {listing_id}")
             conn.execute(
                 "UPDATE reservations SET status = 'consumed' WHERE listing_id = ? AND buyer_id = ? AND status = 'active'",
                 (listing_id, buyer_id),

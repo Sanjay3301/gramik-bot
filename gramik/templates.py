@@ -36,22 +36,22 @@ def cluster_display(cluster: str, cfg: AppConfig) -> str:
     return cfg.clusters[cluster].display if cluster in cfg.clusters else cluster.title()
 
 
-def format_options_line(options: list[MatchOption], cfg: AppConfig) -> str:
-    """Format up to 3 anonymous match options onto one compact line with ₹/kg and 25kg bag stock."""
+def format_options_line(options: list[MatchOption], cfg: AppConfig, pack_kg: int = 50) -> str:
+    """Format up to 3 anonymous match options onto one compact line with ₹/kg and product pack_kg stock."""
     parts: list[str] = []
     for idx, opt in enumerate(options, start=1):
         loc = location_display(opt.district, cfg)
-        per_kg = round(opt.price_per_bag / 25, 2)
+        per_kg = round(opt.price_per_bag / pack_kg, 2)
         parts.append(
-            f"({idx}) {loc} ₹{per_kg:g}/kg (₹{opt.price_per_bag}/25kg bag, {opt.available_bags} bag / {opt.available_bags * 25}kg, {opt.reason})"
+            f"({idx}) {loc} ₹{per_kg:g}/kg (₹{opt.price_per_bag}/{pack_kg}kg bag, {opt.available_bags} bag / {opt.available_bags * pack_kg}kg, {opt.reason})"
         )
     return " | ".join(parts)
 
 
-def format_split_legs(legs: list[SplitLeg], cfg: AppConfig) -> str:
+def format_split_legs(legs: list[SplitLeg], cfg: AppConfig, pack_kg: int = 50) -> str:
     """Format split-plan legs onto one compact line without revealing vendor names."""
     parts = [
-        f"{location_display(leg.district, cfg)} {leg.bags} bag ({leg.bags * 25}kg) @₹{round(leg.price_per_bag / 25, 2):g}/kg"
+        f"{location_display(leg.district, cfg)} {leg.bags} bag ({leg.bags * pack_kg}kg) @₹{round(leg.price_per_bag / pack_kg, 2):g}/kg"
         for leg in legs
     ]
     return " + ".join(parts)

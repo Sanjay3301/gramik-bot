@@ -64,6 +64,25 @@ class ClusterSpec:
 
 
 @dataclass(frozen=True)
+class TradingSettings:
+    """Configurable expiry, outlier, matching, and rate-limit rules."""
+
+    listing_expiry_hours: int = 72
+    reminder_hours: int = 48
+    pending_ttl_minutes: int = 10
+    reservation_ttl_minutes: int = 10
+    outlier_threshold: float = 0.20
+    min_outlier_peers: int = 3
+    max_price_per_bag: int = 50_000
+    max_stock_bags: int = 100_000
+    max_split_vendors: int = 3
+    weight_price: float = 0.50
+    weight_distance: float = 0.30
+    weight_stock: float = 0.20
+    rate_limit_per_min: int = 20
+
+
+@dataclass(frozen=True)
 class AppConfig:
     """Immutable bundle of all validated runtime configuration."""
 
@@ -74,6 +93,7 @@ class AppConfig:
     templates: dict[str, dict[str, str]]
     product_alias_map: dict[str, str]
     location_alias_map: dict[str, str]
+    settings: TradingSettings = TradingSettings()
 
 
 def _normalize_alias(raw: str) -> str:
@@ -113,10 +133,13 @@ def _validate_products(raw: dict[str, Any]) -> tuple[dict[str, ProductSpec], dic
         if not isinstance(price_range, list) or len(price_range) != 2 or price_range[0] >= price_range[1]:
             raise ConfigError(f"Invalid 'price_range_per_bag' in products.json -> '{key}'")
         norm_aliases = _register_aliases(entry["aliases"], key, "products.json", alias_map)
+        pack_kg = int(entry["pack_kg"])
+        if pack_kg <= 0:
+            raise ConfigError(f"Invalid 'pack_kg' in products.json -> '{key}': must be > 0")
         products[key] = ProductSpec(
             key=key,
             display=str(entry["display"]),
-            pack_kg=int(entry["pack_kg"]),
+            pack_kg=pack_kg,
             aliases=norm_aliases,
             price_range_per_bag=(int(price_range[0]), int(price_range[1])),
         )
@@ -234,14 +257,48 @@ def _validate_templates(raw: dict[str, Any]) -> dict[str, dict[str, str]]:
     return validated
 
 
+def _validate_settings(raw: dict[str, Any] | None) -> TradingSettings:
+    """Parse and validate optional settings.json, preserving safe defaults when absent."""
+    if raw is None:
+        return TradingSettings()
+    defaults = TradingSettings()
+    s = TradingSettings(
+        listing_expiry_hours=int(raw.get("listing_expiry_hours", defaults.listing_expiry_hours)),
+        reminder_hours=int(raw.get("reminder_hours", defaults.reminder_hours)),
+        pending_ttl_minutes=int(raw.get("pending_ttl_minutes", defaults.pending_ttl_minutes)),
+        reservation_ttl_minutes=int(raw.get("reservation_ttl_minutes", defaults.reservation_ttl_minutes)),
+        outlier_threshold=float(raw.get("outlier_threshold", defaults.outlier_threshold)),
+        min_outlier_peers=int(raw.get("min_outlier_peers", defaults.min_outlier_peers)),
+        max_price_per_bag=int(raw.get("max_price_per_bag", defaults.max_price_per_bag)),
+        max_stock_bags=int(raw.get("max_stock_bags", defaults.max_stock_bags)),
+        max_split_vendors=int(raw.get("max_split_vendors", defaults.max_split_vendors)),
+        weight_price=float(raw.get("weight_price", defaults.weight_price)),
+        weight_distance=float(raw.get("weight_distance", defaults.weight_distance)),
+        weight_stock=float(raw.get("weight_stock", defaults.weight_stock)),
+        rate_limit_per_min=int(raw.get("rate_limit_per_min", defaults.rate_limit_per_min)),
+    )
+    if s.listing_expiry_hours <= 0 or s.reminder_hours <= 0 or s.pending_ttl_minutes <= 0 or s.reservation_ttl_minutes <= 0:
+        raise ConfigError("All expiry and TTL durations in settings.json must be > 0")
+    if s.outlier_threshold <= 0 or s.outlier_threshold >= 1:
+        raise ConfigError("outlier_threshold in settings.json must be between 0 and 1")
+    if s.max_split_vendors < 2:
+        raise ConfigError("max_split_vendors in settings.json must be >= 2")
+    weight_sum = s.weight_price + s.weight_distance + s.weight_stock
+    if abs(weight_sum - 1.0) > 1e-6:
+        raise ConfigError(f"Matching weights in settings.json must sum to 1.0 (got {weight_sum})")
+    return s
+
+
 def load_config(config_dir: Path | str | None = None) -> AppConfig:
-    """Load and validate all five JSON config files from config_dir."""
+    """Load and validate all JSON config files from config_dir."""
     base = Path(config_dir) if config_dir is not None else DEFAULT_CONFIG_DIR
     products_raw = _read_json(base / "products.json")
     locations_raw = _read_json(base / "locations.json")
     clusters_raw = _read_json(base / "clusters.json")
     lexicon_raw = _read_json(base / "lexicon.json")
     templates_raw = _read_json(base / "templates.json")
+    settings_path = base / "settings.json"
+    settings_raw = _read_json(settings_path) if settings_path.exists() else None
 
     products, product_aliases = _validate_products(products_raw)
     clusters = _validate_clusters(clusters_raw)
@@ -249,6 +306,7 @@ def load_config(config_dir: Path | str | None = None) -> AppConfig:
     _validate_cross_references(clusters, locations, product_aliases, location_aliases)
     lexicon = _validate_lexicon(lexicon_raw)
     templates = _validate_templates(templates_raw)
+    settings = _validate_settings(settings_raw)
 
     return AppConfig(
         products=products,
@@ -258,4 +316,5 @@ def load_config(config_dir: Path | str | None = None) -> AppConfig:
         templates=templates,
         product_alias_map=product_aliases,
         location_alias_map=location_aliases,
+        settings=settings,
     )

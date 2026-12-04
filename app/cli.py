@@ -22,7 +22,6 @@ from gramik.db import get_user
 from scripts.seed_demo import ensure_demo_db, reset_demo_db
 
 DEFAULT_SIM_START = datetime(2026, 6, 1, 8, 0, 0, tzinfo=timezone.utc)
-RATE_CARD_BAG_KG = 25
 
 
 @dataclass
@@ -77,19 +76,35 @@ def _load_listing_change_maps(conn: sqlite3.Connection) -> tuple[dict[int, int],
     return sold_map, updated_lids
 
 
+def _format_remaining(expires_at_iso: str, sim_now: datetime) -> str:
+    """Format remaining listing validity duration until expires_at."""
+    secs = max(0, int((datetime.fromisoformat(expires_at_iso) - sim_now).total_seconds()))
+    if secs == 0:
+        return "Expired"
+    mins = secs // 60
+    if mins < 60:
+        return f"{mins}m"
+    hours, rem_mins = divmod(mins, 60)
+    return f"{hours}h" if rem_mins == 0 else f"{hours}h {rem_mins}m"
+
+
 def fetch_board_rows(
     conn: sqlite3.Connection,
     sim_now: datetime,
     cfg: AppConfig,
     cluster_filter: str | None = None,
+    *,
+    mask_vendors: bool = False,
+    viewer_id: str | None = None,
+    viewer_role: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Query active rate board rows with live age, update status, and flag indicator."""
+    """Query active rate board rows with live age, update status, flag indicator, and buyer anonymity."""
     expire_old_listings(conn, now=sim_now)
     release_expired_reservations(conn, now=sim_now)
     sold_map, updated_lids = _load_listing_change_maps(conn)
     query = """
-        SELECT l.listing_id, l.product, l.cluster, l.district, u.name AS vendor_name,
-               l.price_per_bag, l.stock_bags, l.created_at, l.updated_at, l.flagged
+        SELECT l.listing_id, l.vendor_id, l.product, l.cluster, l.district, u.name AS vendor_name,
+               l.price_per_bag, l.stock_bags, l.created_at, l.updated_at, l.expires_at, l.status, l.flagged
         FROM listings l
         JOIN users u ON u.user_id = l.vendor_id
         WHERE l.status = 'active'
@@ -104,14 +119,13 @@ def fetch_board_rows(
     board: list[dict[str, Any]] = []
     for r in rows:
         lid = int(r["listing_id"])
+        row_vid = str(r["vendor_id"])
         prod_key = str(r["product"])
-        pack_kg = cfg.products[prod_key].pack_kg if prod_key in cfg.products else RATE_CARD_BAG_KG
+        pack_kg = cfg.products[prod_key].pack_kg
         price_val = int(r["price_per_bag"])
         stock_val = int(r["stock_bags"])
         price_per_kg = round(price_val / pack_kg, 2)
         total_kg = stock_val * pack_kg
-        bag_25kg_price = int(round(price_per_kg * RATE_CARD_BAG_KG))
-        bags_25kg = total_kg // RATE_CARD_BAG_KG
         sold_bags = sold_map.get(lid, 0)
         vendor_updated = lid in updated_lids
         if vendor_updated and sold_bags > 0:
@@ -122,14 +136,19 @@ def fetch_board_rows(
             stock_status = "Updated (Rate/Stock)"
         else:
             stock_status = "Not updated"
+        hide_vendor = (
+            mask_vendors
+            or viewer_role == "buyer"
+            or (viewer_role in ("vendor", "both") and viewer_id is not None and row_vid != str(viewer_id))
+        )
+        vendor_label = f"Verified Seller ({r['district']})" if hide_vendor else f"{r['vendor_name']} ({r['district']})"
         board.append(
             {
                 "product": cfg.products[prod_key].display if prod_key in cfg.products else prod_key,
                 "cluster": str(r["cluster"]),
-                "vendor": f"{r['vendor_name']} ({r['district']})",
+                "vendor": vendor_label,
                 "price_per_kg": price_per_kg,
-                "bag_25kg_price": bag_25kg_price,
-                "bags_25kg": bags_25kg,
+                "bag_price": price_val,
                 "total_kg": total_kg,
                 "price": price_val,
                 "pack": f"{pack_kg}kg",
@@ -137,6 +156,8 @@ def fetch_board_rows(
                 "stock": stock_val,
                 "stock_value": price_val * stock_val,
                 "age": _format_age(str(r["updated_at"]), sim_now),
+                "expires_in": _format_remaining(str(r["expires_at"]), sim_now),
+                "status": str(r["status"]),
                 "stock_status": stock_status,
                 "flag": "⚠️ OUTLIER" if int(r["flagged"]) else "",
             }
@@ -145,14 +166,14 @@ def fetch_board_rows(
 
 
 def _format_board_text(rows: list[dict[str, Any]]) -> str:
-    """Render rate board rows with primary ₹/kg rate, stock update status, and 25kg bag option."""
+    """Render rate board rows with primary ₹/kg rate, product pack size, stock status, and age."""
     if not rows:
         return "Rate board is empty."
-    lines = ["Product | Cluster | Vendor | ₹/kg (Primary) | 25kg Bag | Stock (kg) | 25kg Bags | Total Value | Age | Status | Flag"]
+    lines = ["Product | Cluster | Vendor | Pack | ₹/kg (Primary) | Bag Price | Stock (kg) | Bags | Total Value | Age | Status | Flag"]
     for r in rows:
         lines.append(
-            f"{r['product']} | {r['cluster']} | {r['vendor']} | ₹{r['price_per_kg']}/kg | ₹{r['bag_25kg_price']} | "
-            f"{r['total_kg']}kg | {r['bags_25kg']} | ₹{r['stock_value']} | {r['age']} | {r['stock_status']} | {r['flag']}"
+            f"{r['product']} | {r['cluster']} | {r['vendor']} | {r['pack']} | ₹{r['price_per_kg']}/kg | ₹{r['bag_price']} | "
+            f"{r['total_kg']}kg | {r['stock']} | ₹{r['stock_value']} | {r['age']} | {r['stock_status']} | {r['flag']}"
         )
     return "\n".join(lines)
 
@@ -196,7 +217,16 @@ def process_cli_line(
                 out.append(f"[Notice for {arg}] {notice}")
             return True, out
         if cmd == "/board":
-            rows = fetch_board_rows(conn, state.sim_now, cfg, cluster_filter=arg or None)
+            cur_u = get_user(conn, state.current_user)
+            cur_role = str(cur_u["role"]) if cur_u is not None else "buyer"
+            rows = fetch_board_rows(
+                conn,
+                state.sim_now,
+                cfg,
+                cluster_filter=arg or None,
+                viewer_id=state.current_user,
+                viewer_role=cur_role,
+            )
             return True, [_format_board_text(rows)]
         if cmd == "/time":
             delta = _parse_time_jump(arg)

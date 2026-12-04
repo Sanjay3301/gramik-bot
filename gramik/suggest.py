@@ -52,8 +52,8 @@ def suggest_price_hint(
 
     med = float(statistics.median(peer_prices))
     rel_diff = abs(posted_price - med) / med
-    # Stay silent within +/-5% and never mask an >20% outlier warning.
-    if rel_diff <= SUGGEST_DIFF_THRESHOLD or rel_diff > OUTLIER_THRESHOLD:
+    # Stay silent within +/-5% and never mask an outlier warning.
+    if rel_diff <= SUGGEST_DIFF_THRESHOLD or rel_diff > cfg.settings.outlier_threshold:
         return None
 
     med_rounded = int(round(med))

@@ -19,11 +19,17 @@ def _copy_valid_config(tmp_path: Path) -> Path:
 
 
 def test_load_valid_config_products_and_packs() -> None:
-    """Valid config loads all 5 products with the configured 25kg pack size."""
+    """Valid config loads all 5 products with product-specific bag weights."""
     cfg = load_config()
     assert set(cfg.products.keys()) == {"dap", "urea", "mop", "ssp", "npk"}
-    for key in ("dap", "urea", "mop", "ssp", "npk"):
-        assert cfg.products[key].pack_kg == 25
+    assert cfg.products["dap"].pack_kg == 50
+    assert cfg.products["urea"].pack_kg == 45
+    assert cfg.products["mop"].pack_kg == 50
+    assert cfg.products["ssp"].pack_kg == 50
+    assert cfg.products["npk"].pack_kg == 50
+    assert cfg.settings.listing_expiry_hours == 72
+    assert cfg.settings.reminder_hours == 48
+    assert cfg.settings.outlier_threshold == 0.20
 
 
 def test_every_district_cluster_exists() -> None:
